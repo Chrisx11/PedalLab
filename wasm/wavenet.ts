@@ -19,8 +19,14 @@ let nArrays = 0, nLayers = 0, w: usize = 0, scale: f32 = 1, time: u32 = 0, relu 
 @inline function aget(a: i32, f: i32): i32 { return load<i32>(arrays + ((a * A + f) << 2)); }
 @inline function aset(a: i32, f: i32, v: i32): void { store<i32>(arrays + ((a * A + f) << 2), v); }
 
+let top: usize = 0;
+/** Forget the model, so the instance can take another one. */
+export function reset(): void { top = __heap_base; }
 export function alloc(bytes: i32): usize {
-  const p = heap.alloc(bytes + 16), q = (p + 15) & ~15;
+  if (!top) reset();
+  const q = (top + 15) & ~15; top = q + bytes;
+  const short = (top as i32) - (memory.size() << 16);
+  if (short > 0 && memory.grow((short + 0xffff) >> 16) < 0) unreachable();
   memory.fill(q, 0, bytes);
   return q;
 }
@@ -78,7 +84,7 @@ function mul(M: usize, b: usize, x: usize, y: usize, groups: i32, cols: i32): vo
   }
 }
 
-// One layer for 4, 8, 12 or 16 channels. The bodies differ only in how many
+// One layer for 4, 8, 12, 16 or 24 channels. The bodies differ only in how many
 // accumulators they keep in registers, which is where the speed comes from.
 
 function layer1(l: usize, ch: i32, cv: v128): void {
@@ -167,8 +173,34 @@ function layer4(l: usize, ch: i32, cv: v128): void {
   v128.store(cur, p0, 0); v128.store(cur, p1, 16); v128.store(cur, p2, 32); v128.store(cur, p3, 48);
 }
 
-@inline function clear(p: usize): void { for (let g = 0; g < 64; g += 16) v128.store(p + g, f32x4.splat(0)); }
-@inline function copy(to: usize, from: usize): void { for (let g = 0; g < 64; g += 16) v128.store(to + g, v128.load(from + g)); }
+/** 24 channels: the same layer in two halves of twelve, which is what fits in registers. */
+function layer6(l: usize, ch: i32, cv: v128): void {
+  const ring = load<i32>(l, 20) as usize, mask = load<i32>(l, 24) as u32, d = load<i32>(l, 28) as u32;
+  const x2 = ring + (time & mask) * 96, x1 = ring + ((time - d) & mask) * 96, x0 = ring + ((time - 2 * d) & mask) * 96;
+  for (let g = 0; g < 96; g += 16) v128.store(x2 + g, v128.load(cur + g));
+  const b = load<i32>(l, 4) as usize, m = load<i32>(l, 8) as usize, bytes = ch << 2;
+  for (let h = 0; h < 96; h += 48) {
+    let p0 = f32x4.add(v128.load(b + h, 0), f32x4.mul(v128.load(m + h, 0), cv)), p1 = f32x4.add(v128.load(b + h, 16), f32x4.mul(v128.load(m + h, 16), cv)), p2 = f32x4.add(v128.load(b + h, 32), f32x4.mul(v128.load(m + h, 32), cv));
+    let W = load<i32>(l) as usize + h;
+    for (let j = 0; j < bytes; j += 4, W += 96) { const k = v128.load32_splat(x0 + j); p0 = f32x4.add(p0, f32x4.mul(v128.load(W, 0), k)); p1 = f32x4.add(p1, f32x4.mul(v128.load(W, 16), k)); p2 = f32x4.add(p2, f32x4.mul(v128.load(W, 32), k)); }
+    for (let j = 0; j < bytes; j += 4, W += 96) { const k = v128.load32_splat(x1 + j); p0 = f32x4.add(p0, f32x4.mul(v128.load(W, 0), k)); p1 = f32x4.add(p1, f32x4.mul(v128.load(W, 16), k)); p2 = f32x4.add(p2, f32x4.mul(v128.load(W, 32), k)); }
+    for (let j = 0; j < bytes; j += 4, W += 96) { const k = v128.load32_splat(x2 + j); p0 = f32x4.add(p0, f32x4.mul(v128.load(W, 0), k)); p1 = f32x4.add(p1, f32x4.mul(v128.load(W, 16), k)); p2 = f32x4.add(p2, f32x4.mul(v128.load(W, 32), k)); }
+    const z = f32x4.splat(0);
+    p0 = relu ? f32x4.max(p0, z) : tanh4(p0); p1 = relu ? f32x4.max(p1, z) : tanh4(p1); p2 = relu ? f32x4.max(p2, z) : tanh4(p2);
+    v128.store(act + h, p0, 0); v128.store(act + h, p1, 16); v128.store(act + h, p2, 32);
+    v128.store(headIn + h, f32x4.add(v128.load(headIn + h, 0), p0), 0); v128.store(headIn + h, f32x4.add(v128.load(headIn + h, 16), p1), 16); v128.store(headIn + h, f32x4.add(v128.load(headIn + h, 32), p2), 32);
+  }
+  const o = load<i32>(l, 16) as usize;
+  for (let h = 0; h < 96; h += 48) {
+    let p0 = f32x4.add(v128.load(x2 + h, 0), v128.load(o + h, 0)), p1 = f32x4.add(v128.load(x2 + h, 16), v128.load(o + h, 16)), p2 = f32x4.add(v128.load(x2 + h, 32), v128.load(o + h, 32));
+    let W = load<i32>(l, 12) as usize + h;
+    for (let j = 0; j < bytes; j += 4, W += 96) { const k = v128.load32_splat(act + j); p0 = f32x4.add(p0, f32x4.mul(v128.load(W, 0), k)); p1 = f32x4.add(p1, f32x4.mul(v128.load(W, 16), k)); p2 = f32x4.add(p2, f32x4.mul(v128.load(W, 32), k)); }
+    v128.store(cur + h, p0, 0); v128.store(cur + h, p1, 16); v128.store(cur + h, p2, 32);
+  }
+}
+
+@inline function clear(p: usize): void { for (let g = 0; g < 96; g += 16) v128.store(p + g, f32x4.splat(0)); }
+@inline function copy(to: usize, from: usize): void { for (let g = 0; g < 96; g += 16) v128.store(to + g, v128.load(from + g)); }
 
 /** In place: io holds n input samples and receives n output samples. */
 export function process(io: usize, n: i32): void {
@@ -181,7 +213,8 @@ export function process(io: usize, n: i32): void {
       mul(aget(a, 4) as usize, zero, cur, act, G, aget(a, 0));
       copy(cur, act);
       let l = layers + aget(a, 2) * L * 4;
-      if (G == 4) for (; l < end; l += L * 4) layer4(l, ch, cv);
+      if (G == 6) for (; l < end; l += L * 4) layer6(l, ch, cv);
+      else if (G == 4) for (; l < end; l += L * 4) layer4(l, ch, cv);
       else if (G == 3) for (; l < end; l += L * 4) layer3(l, ch, cv);
       else if (G == 2) for (; l < end; l += L * 4) layer2(l, ch, cv);
       else for (; l < end; l += L * 4) layer1(l, ch, cv);

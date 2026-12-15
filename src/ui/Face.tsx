@@ -1,42 +1,41 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Children, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { AMP_ART, CAB_ART, PEDAL_ART, plainAmp, plainPedal } from '../art';
+import type { Art, Cap, Foot } from '../art/kit';
 import type { Look } from '../looks';
 
-const CORNERS = ['tl', 'tr', 'bl', 'br'];
-const Logo = ({ look }: { look: Look }) => <span className={`logo t-${look.type ?? 'tech'}`}>{look.name}</span>;
+const u = (n: number) => `calc(var(--u) * ${n})`;
+const place = ([x, y, w, h]: number[]): CSSProperties => ({ left: u(x), top: u(y), width: u(w), height: u(h) });
 
-/** The front of the selected model, drawn rather than photographed. `children` are its knobs; `sweep` (0–10) tilts a wah treadle. */
-export function Face({ look, on = true, toggle, sweep = 5, count, children }: { look: Look; on?: boolean; toggle?: () => void; sweep?: number; count: number; children: ReactNode }) {
-  const style = { '--body': look.body, '--ink': look.ink, '--cloth': look.cloth, '--panel': look.panel ?? look.body, '--panel-ink': look.panelInk ?? look.ink, '--n': count, '--sweep': sweep / 10 } as CSSProperties;
-  if (look.tag === 'AMP' || look.tag === 'CAB') {
-    const cab = look.tag === 'CAB';
-    return (
-      <div className="face pulse" style={style}>
-        <div className={`cabinet k-${look.knob ?? 'black'}${cab ? ' is-cab' : ''}`}>
-          {CORNERS.map((c) => <i key={c} className={`corner ${c}`} aria-hidden />)}
-          <div className="panel">{!cab && <i className="lamp" aria-hidden />}{children}</div>
-          <div className="cloth">
-            {look.speakers && <span className={`cones n${look.speakers}`} aria-hidden>{Array.from({ length: look.speakers }, (_, i) => <i key={i} />)}</span>}
-            <Logo look={look} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  const shape = look.shape ?? 'tall';
+/** How the front of a model looks. `name` is only needed for imported captures, which have no drawing of their own. */
+export function artOf(look: Look, n: number): Art {
+  if (look.tag === 'AMP') return AMP_ART[look.id] ?? plainAmp(look.name);
+  if (look.tag === 'CAB') return CAB_ART[look.id] ?? CAB_ART.custom;
+  return PEDAL_ART[look.id] ?? plainPedal(look.name, look.what, n, look.tag === 'NR');
+}
+const small = matchMedia('(max-width: 560px)');
+const useSmall = () => useSyncExternalStore((f) => { small.addEventListener('change', f); return () => small.removeEventListener('change', f); }, () => small.matches);
+const capStyle = (c: Cap) => ({ '--cap': c.c ?? '#17181a', '--tip': c.tip ?? '#fff' }) as CSSProperties;
+
+/** The front of the selected model, drawn after the real unit. `children` are its knobs; `sweep` (0–10) moves a wah treadle. */
+export function Face({ look, on = true, toggle, sweep = 5, children }: { look: Look; on?: boolean; toggle?: () => void; sweep?: number; children: ReactNode }) {
+  const knobs = Children.toArray(children), art = artOf(look, knobs.length), pedal = look.tag !== 'AMP' && look.tag !== 'CAB';
+  /* on a phone the knobs of an amp are too small for a finger: they stay as part of the picture and bigger ones go below */
+  const dock = useSmall() && look.tag === 'AMP';
+  const foot = (f: Foot, i: number) => <button key={i} className={`foot f-${f.k}`} style={place(f.at)} onClick={toggle} {...(i ? { tabIndex: -1, 'aria-hidden': true } : { 'aria-pressed': on, 'aria-label': `${on ? 'Desligar' : 'Ligar'} ${look.name}` })}><i />{f.art}</button>;
   return (
-    <div className={`face pulse${on ? '' : ' off'}`} style={style}>
-      <div className={`pedal s-${shape} k-${look.knob ?? 'black'}${look.tri ? ' tri' : ''}`}>
-        <i className="plug in" aria-hidden /><i className="plug out" aria-hidden />
-        <div className={`shell m-${look.mat ?? 'enamel'}`}>
-          {shape !== 'round' && CORNERS.map((c) => <i key={c} className={`screw ${c}`} aria-hidden />)}
-          {shape === 'wedge' && <div className="treadle" aria-hidden><i /></div>}
-          <div className="knobs">{children}</div>
-          <div className="brand"><Logo look={look} /><span className="what">{look.what}</span></div>
-          <i className="led" aria-hidden />
-          <button className="foot" onClick={toggle} aria-pressed={on} aria-label={on ? `Desligar ${look.name}` : `Ligar ${look.name}`}><i /></button>
-        </div>
+    <div className={`face pulse${on || !pedal ? '' : ' off'}${dock ? ' docked' : ''}`} style={{ '--ink': art.ink, '--W': art.w, '--H': art.h, '--sweep': sweep / 10 } as CSSProperties}>
+      <div className={`gear t-${art.ticks ?? 'none'}${pedal ? art.w > 80 ? ' broad' : '' : ' big'}`} inert={dock}>
+        {art.jacks && [0, 1].map((i) => { const [y, h, inset] = art.jacks!; return <i key={i} className="plug" style={{ top: u(y), height: u(h), width: u(4), [i ? 'left' : 'right']: `calc(100% - var(--u) * ${inset})` }} aria-hidden />; })}
+        {art.boxes.map((b, i) => <i key={i} className={`box ${b.m}`} style={{ ...place(b.at), backgroundColor: b.c, borderRadius: b.r?.replace(/[\d.]+(?!%|[\d.])/g, (n) => u(+n)) }} aria-hidden />)}
+        <svg className="print-art" viewBox={`0 0 ${art.w} ${art.h}`} aria-hidden>{art.draw}</svg>
+        {art.led && <i className="led" style={{ ...place([art.led[0] - (art.led[2] ?? 3) / 2, art.led[1] - (art.led[2] ?? 3) / 2, art.led[2] ?? 3, art.led[2] ?? 3]), '--glow': art.led[3] ?? '#ff3b30' } as CSSProperties} aria-hidden />}
+        {pedal && art.foots?.map(foot)}
+        {knobs.map((k, i) => {
+          const [x, y, s, dy] = art.knobs[i], cap = art.caps?.[i] ?? art.cap;
+          return <div key={i} className={`spot k-${cap.k}`} style={{ left: u(x), top: u(y), color: art.label, '--k': u(s), '--dy': u(dy ?? s / 2 + 3.2), ...capStyle(cap) } as CSSProperties}>{k}</div>;
+        })}
       </div>
+      {dock && <div className="dock">{knobs.map((k, i) => <div key={i} className={`spot k-${art.cap.k}`} style={capStyle(art.cap)}>{k}</div>)}</div>}
     </div>
   );
 }
-

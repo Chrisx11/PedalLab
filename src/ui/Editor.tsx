@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AMP_PARAMS, CAB_PARAMS, KINDS, ampDef, cabDef, pedalDef, photo, photoUrl, type Param } from '../catalog';
-import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, matches, pedalLook, type Look, type Model } from '../looks';
+import { AMP_PARAMS, CAB_PARAMS, ampDef, cabDef, pedalDef, photo, photoUrl, type Param } from '../catalog';
+import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, matches, mineModels, pedalLook, type Look, type Model } from '../looks';
 import { find, isSlot, type AmpSlot, type CabSlot, type Knobs, type Rig, type Zone } from '../state';
-import { Face } from './Face';
+import { useMine } from '../library';
+import { Face, artOf } from './Face';
 import { Icon } from './Icon';
 import { Knob } from './Knob';
 import { Scope } from './Scope';
@@ -16,6 +17,7 @@ export interface Actions {
   gate(): void;
   toggle(uid: string): void;
   swap(uid: string, id: string): void;
+  voice(uid: string, voice: string): void;
   model(slot: AmpSlot | CabSlot, id: string): void;
   move(id: string, zone: Zone, index: number): void;
   copy(id: string, zone: Zone, index: number): void;
@@ -25,8 +27,13 @@ export interface Actions {
 /** What the "Sobre" window needs to tell where a model comes from. */
 interface Origin { brand: string; name: string; photo: string; source: string; neural: boolean; noun: string }
 
-export function Editor({ engine, rig, sel, act, openNam, openIr }: { engine: Engine; rig: Rig; sel: string; act: Actions; openNam: (s: AmpSlot) => void; openIr: (s: CabSlot) => void }) {
-  const about = useRef<HTMLDialogElement>(null);
+export function Editor({ engine, rig, sel, act, openMine, openIr }: { engine: Engine; rig: Rig; sel: string; act: Actions; openMine: (id: string) => void; openIr: (s: CabSlot) => void }) {
+  const about = useRef<HTMLDialogElement>(null), mine = useMine();
+  /** What to say about an imported capture, and how its row in the list is called. */
+  const own = (x: { voice: string; file?: string }, text: string) => {
+    const m = mine.find((c) => c.id === x.voice);
+    return { name: m?.name ?? x.file ?? 'Captura ausente', text: !m ? 'Esta captura não está neste navegador, então o sinal passa direto. Importe o arquivo de novo para ouvir.' : m.cab && m.kind === 'amp' ? `${text} Esta captura já inclui gabinete: remova o módulo CAB desta linha para o som não ficar abafado.` : m.knob ? 'O ganho foi treinado junto com a captura: girar o knob muda o som como no equipamento.' : text };
+  };
   let look: Look = GATE_LOOK, text = 'Corta o chiado quando você para de tocar. Suba o Threshold até o ruído sumir; se a nota morrer cedo, volte um pouco.';
   let params: { p: Param; v: number; set: (v: number) => void }[] = [{ p: GATE, v: rig.gate, set: (v) => act.patch({ gate: v }, 'gate') }];
   let origin: Origin | null = null, models: Model[] = [], current = '', pick = (_: string) => {}, on = rig.gate >= 0.1, toggle = () => act.gate(), extra: React.ReactNode = null, knobs: Knobs = {};
@@ -34,8 +41,9 @@ export function Editor({ engine, rig, sel, act, openNam, openIr }: { engine: Eng
   if (sel === 'ampA' || sel === 'ampB') {
     const a = rig[sel], d = ampDef(a.id);
     knobs = a.p;
-    look = ampLook(a.id); text = d.about; models = AMP_MODELS; current = a.id; on = true;
-    pick = (id) => (id === 'custom' ? openNam(sel) : act.model(sel, id));
+    const mineA = a.id === 'custom' ? own(a, d.about) : null;
+    look = ampLook(a.id, mineA?.name); text = mineA?.text ?? d.about; models = [...AMP_MODELS, ...mineModels(mine, 'amp')]; current = mineA ? `custom:${a.voice}` : a.id; on = true;
+    pick = (id) => act.model(sel, id);
     params = AMP_PARAMS.map((p) => ({ p, v: a.p[p.id], set: (v) => act.knob(sel, p.id, v) }));
     if (d.id !== 'custom') origin = { brand: d.brand, name: d.name, photo: d.id, source: `${d.source} Gain e equalização agem em torno da captura.`, neural: true, noun: 'o amp' };
     if (d.voices.length > 1) extra = <Choice label="Canal" value={a.voice} options={d.voices} set={(voice) => act.patch({ [sel]: { ...a, voice } })} />;
@@ -52,17 +60,19 @@ export function Editor({ engine, rig, sel, act, openNam, openIr }: { engine: Eng
     if (isSlot(p)) return null;
     const d = pedalDef(p.id);
     knobs = p.p;
-    look = pedalLook(p.id); text = d.about; models = PEDAL_MODELS; current = p.id; on = p.on; toggle = () => act.toggle(sel);
+    const mineP = p.id === 'custom' ? own(p, d.about) : null, voice = d.voices.find((v) => v.id === p.voice);
+    look = pedalLook(p.id, mineP?.name); text = mineP?.text ?? d.about; models = [...PEDAL_MODELS, ...mineModels(mine, 'pedal')]; current = mineP ? `custom:${p.voice}` : p.id; on = p.on; toggle = () => act.toggle(sel);
     pick = (id) => act.swap(sel, id);
     params = d.params.map((q) => ({ p: q, v: p.p[q.id], set: (v) => act.knob(sel, q.id, v) }));
-    origin = { brand: d.brand, name: d.name, photo: d.id, source: d.source, neural: !!d.nam, noun: 'o pedal' };
+    if (!mineP) origin = { brand: d.brand, name: d.name, photo: d.id, source: d.source, neural: !!voice?.nam, noun: 'o pedal' };
+    if (d.voices.length > 1) extra = <Choice label="Som" value={p.voice} options={d.voices} set={(v) => act.voice(sel, v)} />;
   }
-  const ph = origin && photo(origin.photo);
+  const ph = origin && photo(origin.photo), names = artOf(look, params.length).names;
 
   return (
     <section className="editor" aria-label={`Edição: ${look.name}`}>
-      <Face key={`${sel}.${current}`} look={look} on={on} toggle={toggle} count={params.length} sweep={knobs.pos}>
-        {params.map(({ p, v, set }) => <Knob key={`${sel}.${p.id}`} param={p} value={v} set={set} />)}
+      <Face key={`${sel}.${current}`} look={look} on={on} toggle={toggle} sweep={knobs.pos}>
+        {params.map(({ p, v, set }, i) => <Knob key={`${sel}.${p.id}`} param={names?.[i] ? { ...p, label: names[i] } : p} value={v} set={set} />)}
       </Face>
       <div className="info">
         <div className="title">
@@ -74,17 +84,18 @@ export function Editor({ engine, rig, sel, act, openNam, openIr }: { engine: Eng
         {extra}
         {sel !== 'gate' && <Place rig={rig} sel={sel} act={act} />}
       </div>
-      {models.length > 0 && <Models key={models === PEDAL_MODELS ? 'p' : models === AMP_MODELS ? 'a' : 'c'} models={models} current={current} pick={pick} />}
+      {models.length > 0 && <Models key={look.tag === 'AMP' ? 'a' : look.tag === 'CAB' ? 'c' : 'p'} models={models} current={current} pick={pick} more={look.tag === 'CAB' ? undefined : () => openMine(sel)} />}
       <dialog ref={about} className="about" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         {origin && <>
           <form method="dialog"><h2>Sobre {origin.noun}</h2><button>Fechar</button></form>
-          <div className="aboutgrid">
+          <div className={ph ? 'aboutgrid' : 'aboutgrid plain'}>
             {ph && <figure><img src={photoUrl(origin.photo)} alt={`${origin.brand} ${origin.name}`} /></figure>}
             <div>
-              <p className="ref"><small>{look.name} tem como referência</small>{origin.brand} {origin.name}</p>
+              <p className="ref"><small>{look.what}</small>{origin.brand} {origin.name}</p>
               <p>{text}</p>
               <p>{origin.source}</p>
-              {ph && <p className="credit">Foto: <a href={ph.page} target="_blank" rel="noreferrer">{ph.author}</a>, {ph.licenseUrl ? <a href={ph.licenseUrl} target="_blank" rel="noreferrer">{ph.license}</a> : ph.license}. Fundo removido. O nome do equipamento pertence ao fabricante, que não tem ligação com este app.</p>}
+              {ph && <p className="credit">Foto: <a href={ph.page} target="_blank" rel="noreferrer">{ph.author}</a>, {ph.licenseUrl ? <a href={ph.licenseUrl} target="_blank" rel="noreferrer">{ph.license}</a> : ph.license}. Fundo removido.</p>}
+              <p className="credit">O desenho foi feito do zero a partir de fotos. Nome, marca e visual pertencem ao fabricante, que não tem ligação com este app.</p>
             </div>
           </div>
         </>}
@@ -113,17 +124,18 @@ function Choice({ label, value, options, set }: { label: string; value: string; 
   return <div className="choice" role="group" aria-label={label}><span>{label}</span>{options.map((o) => <button key={o.id} aria-pressed={o.id === value} onClick={() => set(o.id)}>{o.label}</button>)}</div>;
 }
 
-function Models({ models, current, pick }: { models: Model[]; current: string; pick: (id: string) => void }) {
-  const [q, setQ] = useState(''), list = useRef<HTMLDivElement>(null), hits = models.filter((m) => matches(m, q));
+function Models({ models, current, pick, more }: { models: Model[]; current: string; pick: (id: string) => void; more?: () => void }) {
+  const [q, setQ] = useState(''), list = useRef<HTMLDivElement>(null), hits = models.filter((m) => matches(m, q)), groups = [...new Set(models.map((m) => m.group))];
   useEffect(() => { list.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); }, [current]);
   const row = (m: Model) => <button key={m.id} aria-pressed={m.id === current} onClick={() => m.id === 'custom' ? pick(m.id) : m.id !== current && pick(m.id)}>{m.id === 'custom' ? `Abrir ${m.look.name.split(' ')[1]}…` : m.look.name}</button>;
   return (
     <div className="models">
       <input id="model-search" type="search" placeholder="Buscar modelo" aria-label="Buscar modelo" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="list" ref={list}>
-        {models[0].group ? KINDS.map((k) => { const g = hits.filter((m) => m.group === k); return g.length > 0 && <div key={k}><h4>{k}</h4>{g.map(row)}</div>; }) : hits.map(row)}
+        {models[0].group ? groups.map((k) => { const g = hits.filter((m) => m.group === k); return g.length > 0 && <div key={k}><h4>{k}</h4>{g.map(row)}</div>; }) : hits.map(row)}
         {!hits.length && <p>Nenhum modelo com esse nome.</p>}
       </div>
+      {more && <button className="more" onClick={more}><Icon name="plus" />Importar captura…</button>}
     </div>
   );
 }

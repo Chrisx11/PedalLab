@@ -1,0 +1,22 @@
+// Look-alike lettering for the fronts. Each file is only fetched when a front that uses it is on screen.
+import '@fontsource/bruno-ace/latin.css';
+import '@fontsource/squada-one/latin.css';
+import '@fontsource/lobster/latin.css';
+import '@fontsource/yesteryear/latin.css';
+import '@fontsource/damion/latin.css';
+import '@fontsource/norican/latin.css';
+import '@fontsource/alfa-slab-one/latin.css';
+import '@fontsource/uncial-antiqua/latin.css';
+import '@fontsource/cinzel/latin.css';
+import '@fontsource/abril-fatface/latin.css';
+import '@fontsource/holtwood-one-sc/latin.css';
+import '@fontsource/caprasimo/latin.css';
+import '@fontsource/racing-sans-one/latin.css';
+import '@fontsource/black-ops-one/latin.css';
+import '@fontsource/anton/latin.css';
+import '@fontsource/righteous/latin.css';
+import '@fontsource/new-rocker/latin.css';
+import '@fontsource/baumans/latin.css';
+import '@fontsource/orbitron/latin.css';
+import '@fontsource/oleo-script/latin.css';
+import '@fontsource/zen-dots/latin.css';

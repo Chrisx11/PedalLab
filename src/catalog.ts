@@ -1,4 +1,5 @@
 import photos from './photos.json';
+import data from './captures.json';
 
 /** Every knob runs 0–10. `steps` makes it a selector. */
 export interface Param {
@@ -11,14 +12,17 @@ export interface Param {
 
 export type PedalKind = 'Dinâmica' | 'Drive' | 'Fuzz e distorção' | 'Modulação' | 'Ambiência';
 
+/** `by`: who made the capture. `knob`: it was trained with the gain knob, so that knob is the real one. */
+export interface Voice { id: string; label: string; nam: string; by?: string; knob?: boolean }
+
 export interface PedalDef {
   id: string;
   brand: string;
   name: string;
   kind: PedalKind;
   params: Param[];
-  /** Neural capture file, when the sound comes from real hardware. */
-  nam?: string;
+  /** Ways this pedal can sound: captures of real hardware, or our own model when `nam` is empty. */
+  voices: Voice[];
   source: string;
   about: string;
 }
@@ -48,7 +52,7 @@ export const law = {
   autoWahHz: (v: number) => (v < 0.3 ? 0 : 0.3 + v * 0.5),
 };
 
-export const PEDALS: PedalDef[] = [
+const OWN: (Omit<PedalDef, 'voices'> & { nam?: string })[] = [
   {
     id: 'wah2', brand: 'Vox', name: 'King Wah', kind: 'Dinâmica',
     params: [P('pos', 'Posição', 4, { fmt: (v) => `${Math.round(law.wahHz(v))} Hz` }), P('auto', 'Vai e vem', 0, { fmt: (v) => (law.autoWahHz(v) ? hz(law.autoWahHz(v)) : 'manual') })],
@@ -65,7 +69,7 @@ export const PEDALS: PedalDef[] = [
     id: 'cs3', brand: 'Boss', name: 'CS-3 Compression Sustainer', kind: 'Dinâmica',
     params: [P('level', 'Level'), P('tone', 'Tone'), P('attack', 'Attack', 4, { fmt: (v) => ms(1 + v * 6) }), P('sustain', 'Sustain')],
     source: 'Modelo DSP: compressor com ajuste de ataque e brilho.',
-    about: 'Mais controlável que o Red Comp: o ataque decide quanto do estalo da palheta passa.',
+    about: 'Mais controlável que o Dyna Comp: o ataque decide quanto do estalo da palheta passa.',
   },
   {
     id: 'ts808', brand: 'Ibanez', name: 'TS808 Tube Screamer', kind: 'Drive',
@@ -83,7 +87,7 @@ export const PEDALS: PedalDef[] = [
     id: 'sd1', brand: 'Boss', name: 'SD-1 Super OverDrive', kind: 'Drive',
     params: [P('level', 'Level', 6), P('tone', 'Tone'), P('drive', 'Drive')],
     nam: 'sd1', source: 'Captura neural de um Boss SD-1, por Phillipe P. Os knobs agem em torno da regulagem capturada.',
-    about: 'Clipagem assimétrica, mais áspera que a do Green OD. Par clássico do Brit 800.',
+    about: 'Clipagem assimétrica, mais áspera que a do Tube Screamer. Par clássico do JCM800.',
   },
   {
     id: 'bd2', brand: 'Boss', name: 'BD-2 Blues Driver', kind: 'Drive',
@@ -166,28 +170,47 @@ export const PEDALS: PedalDef[] = [
 ];
 export const KINDS: PedalKind[] = ['Dinâmica', 'Drive', 'Fuzz e distorção', 'Modulação', 'Ambiência'];
 
-export interface Voice { id: string; label: string; nam: string }
-export interface AmpDef { id: string; brand: string; name: string; head?: boolean; voices: Voice[]; cab: string; source: string; about: string }
+export type AmpKind = 'Limpos' | 'Crunch' | 'Alto ganho';
+export const AMP_KINDS: AmpKind[] = ['Limpos', 'Crunch', 'Alto ganho'];
+export interface AmpDef { id: string; brand: string; name: string; kind?: AmpKind; head?: boolean; voices: Voice[]; cab: string; source: string; about: string }
 
 export const AMP_PARAMS: Param[] = [P('gain', 'Gain'), P('bass', 'Bass'), P('mid', 'Middle'), P('treble', 'Treble'), P('presence', 'Presence'), P('master', 'Master')];
 
-export const AMPS: AmpDef[] = [
-  { id: 'deluxe', brand: 'Fender', name: 'Deluxe Reverb', cab: 'princeton', voices: [{ id: 'v', label: 'Vibrato', nam: 'deluxe' }],
+const extra = data.extra as Record<string, Voice[]>;
+/** Who made the captures, in words. */
+const credit = (v: Voice[]) => {
+  const by = [...new Set(v.map((x) => x.by!))], nam = by.filter((x) => x !== 'GuitarML');
+  const all = [nam.length && `${nam.join(' e ')}, da coleção NAM_models`, by.includes('GuitarML') && 'GuitarML, da ToneLibrary'].filter(Boolean);
+  return `${v.length > 1 ? 'Capturas neurais' : 'Captura neural'} por ${all.join('; e ')}.${v.some((x) => x.knob) ? ' Nas regulagens com knob treinado, o ganho muda a própria captura.' : ''}`;
+};
+const gainName = (what: string) => (what === 'Boost' ? 'Boost' : what === 'Compressor' ? 'Sustain' : 'Drive');
+
+export const PEDALS: PedalDef[] = [
+  ...OWN.map(({ nam, ...p }) => ({ ...p, voices: [{ id: 'm', label: nam ? 'Padrão' : 'Modelo', nam: nam ?? '' }, ...(extra[p.id] ?? [])], source: p.source + (extra[p.id] ? ` Outras regulagens: ${credit(extra[p.id])}` : '') })),
+  ...data.pedals.map((p) => ({ id: p.id, brand: p.brand, name: p.name, kind: p.kind as PedalKind, about: p.about, voices: p.voices as Voice[], source: credit(p.voices), params: [P('gain', gainName(p.what)), P('tone', 'Tone'), P('level', 'Level')] })),
+  { id: 'custom', brand: 'Seu arquivo', name: 'Captura', kind: 'Drive', voices: [], params: [P('gain', 'Drive'), P('tone', 'Tone'), P('level', 'Level')], source: 'Captura importada por você. Fica salva neste navegador.', about: 'O Drive muda quanto sinal entra na captura.' },
+];
+
+const OWN_AMPS: AmpDef[] = [
+  { id: 'deluxe', kind: 'Limpos', brand: 'Fender', name: 'Deluxe Reverb', cab: 'princeton', voices: [{ id: 'v', label: 'Vibrato', nam: 'deluxe' }],
     source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Limpo com brilho e um crunch doce quando aperta. A tela em branco para pedais.' },
-  { id: 'twin', brand: 'Fender', name: 'Twin Reverb', cab: 'twin', voices: [{ id: 'v', label: 'Vibrato Bright', nam: 'twin-vibrato' }, { id: 'n', label: 'Normal Bright', nam: 'twin-normal' }],
+  { id: 'twin', kind: 'Limpos', brand: 'Fender', name: 'Twin Reverb', cab: 'twin', voices: [{ id: 'v', label: 'Vibrato Bright', nam: 'twin-vibrato' }, { id: 'n', label: 'Normal Bright', nam: 'twin-normal' }],
     source: 'Capturas neurais de um Fender Twin, por Tim R.', about: 'Muito volume limpo e estalado. Aceita qualquer fuzz na frente.' },
-  { id: 'ac15', brand: 'Vox', name: 'AC15', cab: 'ac30cab', voices: [{ id: 't', label: 'Top Boost', nam: 'ac15-top' }, { id: 'c', label: 'Alternativo', nam: 'ac15-crunch' }],
+  { id: 'ac15', kind: 'Crunch', brand: 'Vox', name: 'AC15', cab: 'ac30cab', voices: [{ id: 't', label: 'Top Boost', nam: 'ac15-top' }, { id: 'c', label: 'Alternativo', nam: 'ac15-crunch' }],
     source: 'Capturas neurais de um Vox AC15, por Phillipe P.', about: 'O sino britânico: agudo que canta e médio que rosna.' },
-  { id: 'jc120', brand: 'Roland', name: 'JC-120 Jazz Chorus', cab: 'twin', voices: [{ id: 'c', label: 'Limpo', nam: 'jc120' }],
+  { id: 'jc120', kind: 'Limpos', brand: 'Roland', name: 'JC-120 Jazz Chorus', cab: 'twin', voices: [{ id: 'c', label: 'Limpo', nam: 'jc120' }],
     source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Transistorizado e cristalino. Junte um chorus e está em 1984.' },
-  { id: 'jcm800', brand: 'Marshall', name: 'JCM800', head: true, cab: 'marshall', voices: [{ id: 'l', label: 'Lead', nam: 'jcm800' }],
-    source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Rock em forma de cabeçote. Com um Yellow OD na frente, vira hard rock.' },
-  { id: 'mark4', brand: 'Mesa/Boogie', name: 'Mark IV', cab: 'mesa', voices: [{ id: 'l', label: 'Lead', nam: 'mark4' }],
+  { id: 'jcm800', kind: 'Alto ganho', brand: 'Marshall', name: 'JCM800', head: true, cab: 'marshall', voices: [{ id: 'l', label: 'Lead', nam: 'jcm800' }],
+    source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Rock em forma de cabeçote. Com um SD-1 na frente, vira hard rock.' },
+  { id: 'mark4', kind: 'Alto ganho', brand: 'Mesa/Boogie', name: 'Mark IV', cab: 'mesa', voices: [{ id: 'l', label: 'Lead', nam: 'mark4' }],
     source: 'Captura neural de um Mesa Mark IV, por Roman A.', about: 'Lead líquido e base apertada, com médios que furam a mixagem.' },
-  { id: 'p6505', brand: 'Peavey', name: '6505+', cab: 'mesa', voices: [{ id: 'r', label: 'Vermelho', nam: 'p6505-red' }, { id: 'g', label: 'Verde', nam: 'p6505-green' }],
-    source: 'Capturas neurais de um Peavey 6505+, por Helga B. A foto é do combo 112.', about: 'O padrão do metal moderno. Aperte com um Green OD e ligue o gate.' },
-  { id: 'custom', brand: 'Seu arquivo', name: 'Captura .nam', head: true, cab: 'marshall', voices: [{ id: 'f', label: 'Arquivo', nam: '' }],
-    source: 'Arquivo .nam carregado por você. Fica na memória até fechar a página.', about: 'Use qualquer captura de amp no formato Neural Amp Modeler.' },
+  { id: 'p6505', kind: 'Alto ganho', brand: 'Peavey', name: '6505+', cab: 'mesa', voices: [{ id: 'r', label: 'Vermelho', nam: 'p6505-red' }, { id: 'g', label: 'Verde', nam: 'p6505-green' }],
+    source: 'Capturas neurais de um Peavey 6505+, por Helga B. A foto é do combo 112.', about: 'O padrão do metal moderno. Aperte com um Tube Screamer e ligue o gate.' },
+];
+export const AMPS: AmpDef[] = [
+  ...OWN_AMPS.map((a) => ({ ...a, voices: [...a.voices, ...(extra[a.id] ?? [])] })),
+  ...data.amps.map((a) => ({ id: a.id, brand: a.brand, name: a.name, kind: a.group as AmpKind, cab: a.cab, about: a.about, voices: a.voices as Voice[], source: credit(a.voices) })),
+  { id: 'custom', brand: 'Seu arquivo', name: 'Captura', cab: 'marshall', voices: [], source: 'Captura importada por você. Fica salva neste navegador.', about: 'O Gain muda quanto sinal entra na captura.' },
 ];
 
 export interface CabDef { id: string; brand: string; name: string; photo: string; irs: { id: string; label: string; file: string }[]; source: string; about: string }

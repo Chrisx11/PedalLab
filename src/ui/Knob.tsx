@@ -10,7 +10,7 @@ export function Knob({ param, value, set }: { param: Param; value: number; set: 
   const step = param.steps ? 10 / param.steps.length : 0.1;
   const drop = () => { from.current = null; setLive(false); };
   return (
-    <div className={`knob${live ? ' live' : ''}`}>
+    <div className={`knob${live ? ' live' : ''}${param.steps ? ' steps' : ''}`}>
       <span className="kname">{param.label}</span>
       <div className="dial" role="slider" tabIndex={0} title="Arraste para cima ou para baixo. Dois cliques voltam ao padrão."
         aria-label={param.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 10)} aria-valuetext={show(param, value)}

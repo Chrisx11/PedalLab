@@ -45,7 +45,7 @@ const num = (v: number, unit: string) => `${v.toFixed(1).replace('.', ',')} ${un
 function viewOf(tag: Tag, id: string, p: Knobs, gate: number, ir: Float32Array | null): View {
   switch (tag) {
     case 'NR': { const t = -70 + gate * 4; return { kind: 'curve', out: (d) => (gate >= 0.1 && d < t ? -200 : d), label: gate < 0.1 ? 'Sem corte' : `Abre em ${Math.round(t)} dB` }; }
-    case 'CMP': { const t = id === 'dyna' ? -22 - p.sens * 3.2 : -20 - p.sustain * 3.2, r = id === 'dyna' ? 4 + p.sens : 6; return { kind: 'curve', out: (d) => (d < t ? d : t + (d - t) / r), label: `Comprime acima de ${Math.round(t)} dB` }; }
+    case 'CMP': { if (!('sens' in p || 'sustain' in p)) return { kind: 'wave', label: 'Onda na saída do pedal' }; const t = id === 'dyna' ? -22 - p.sens * 3.2 : -20 - p.sustain * 3.2, r = id === 'dyna' ? 4 + p.sens : 6; return { kind: 'curve', out: (d) => (d < t ? d : t + (d - t) / r), label: `Comprime acima de ${Math.round(t)} dB` }; }
     case 'WAH': return { kind: 'freq', db: response([['bandpass', law.wahHz(p.pos), 0, 4.5]]), range: [-30, 6], label: law.autoWahHz(p.auto) ? `Vai e vem a ${num(law.autoWahHz(p.auto), 'Hz')}` : `Pico em ${Math.round(law.wahHz(p.pos))} Hz` };
     case 'AMP': return { kind: 'freq', db: response(ampEq(p)), range: [-16, 16], label: 'Equalização e espectro' };
     case 'CAB': { const cut = response([['highpass', lowCut(p.low), 0, 0.7], ['lowpass', highCut(p.high), 0, 0.7]]); return { kind: 'freq', db: (f) => cut(f) + (ir ? ir[slotOf(f)] : 0), range: [-42, 6], label: 'Resposta do falante' }; }

@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { KINDS, RIFFS } from './catalog';
-import { PEDAL_MODELS, ampLook, cabLook, pedalLook } from './looks';
-import { MAX_PEDALS, PRESETS, SLOTS, ZONES, decodeRig, encodeRig, find, idOf, isSlot, itemsOf, loadSaved, mkAmp, mkCab, mkPedal, pedalsOf, relay, storeSaved, type AmpSlot, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from './state';
-import { Engine, type Status } from './audio/engine';
+import { forget, keep, mineOf, parse, unpack, useMine, type Mine } from './library';
+import { MINE, PEDAL_MODELS, ampLook, cabLook, matches, mineModels, pedalLook } from './looks';
+import { MAX_PEDALS, PRESETS, SLOTS, ZONES, decodeRig, encodeRig, find, idOf, isSlot, itemsOf, loadSaved, mkAmp, mkCab, mkPedal, pedalsOf, relay, storeSaved, type Amp, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from './state';
+import { Engine, LEVEL, type Status } from './audio/engine';
 import { custom } from './audio/units';
 import { Chain, Tile, type Drag } from './ui/Chain';
 import { Editor, type Actions } from './ui/Editor';
 import { Patches, bank, currentOf, type Patch } from './ui/Patches';
 import { Transport } from './ui/Transport';
+import { Captures, type Importing } from './ui/Captures';
 import { Credits } from './ui/Credits';
 import { Icon } from './ui/Icon';
 import { onPulse } from './ui/pulse';
 
 const engine = new Engine();
 if (import.meta.env.DEV) (window as any).engine = engine;
+
+/** A pedal or amp from its row in the model list: a catalog id, or `custom:` and an imported capture. */
+const own = (id: string) => { const m = id.startsWith('custom:') ? mineOf(id.slice(7)) : undefined; return m && { voice: m.id, file: m.name }; };
+const pedalOf = (id: string): Pedal => { const m = own(id); return m ? { ...mkPedal('custom'), ...m } : mkPedal(id); };
+const ampOf = (id: string): Amp => { const m = own(id); return m ? { ...mkAmp('custom'), ...m } : mkAmp(id); };
 
 const first = () => decodeRig(location.hash.replace(/^#r=/, '')) ?? PRESETS[0].make();
 
@@ -41,16 +48,21 @@ export default function App() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [adding, setAdding] = useState<{ zone: Zone; index: number }>({ zone: 'pre', index: 0 });
-  const library = useRef<HTMLDialogElement>(null), credits = useRef<HTMLDialogElement>(null), namFile = useRef<HTMLInputElement>(null), irFile = useRef<HTMLInputElement>(null);
-  const slotA = useRef<AmpSlot>('ampA'), slotC = useRef<CabSlot>('cabA'), lastGate = useRef(4);
+  const library = useRef<HTMLDialogElement>(null), credits = useRef<HTMLDialogElement>(null), captures = useRef<HTMLDialogElement>(null), irFile = useRef<HTMLInputElement>(null);
+  const mine = useMine(), [search, setSearch] = useState(''), [importing, setImporting] = useState<Importing>({ busy: '', failed: [] });
+  /** Where an imported capture goes: an amp, a pedal, or '' for a new pedal at `adding`. */
+  const [aim, setAim] = useState('ampA');
+  const slotC = useRef<CabSlot>('cabA'), lastGate = useRef(4);
   const riff = file || rig.riff;
   const sel = picked === 'gate' || find(rig, picked) ? picked : find(rig, 'ampA') ? 'ampA' : 'gate'; // undo or another layout may take the module away
   const free = (kind: 'amp' | 'cab') => SLOTS.find((s) => s.startsWith(kind) && !find(rig, s));
   const list = useMemo(() => bank(saved), [saved]), { patch, edited } = currentOf(list, rig);
-  const openNam = (s: AmpSlot) => { slotA.current = s; namFile.current!.click(); }, openIr = (s: CabSlot) => { slotC.current = s; irFile.current!.click(); };
+  const want: Mine['kind'] = aim === 'ampA' || aim === 'ampB' ? 'amp' : 'pedal';
+  const openMine = (id: string) => { setAim(id); setImporting((x) => ({ ...x, failed: [] })); library.current!.close(); captures.current!.showModal(); }, openIr = (s: CabSlot) => { slotC.current = s; irFile.current!.click(); };
 
   useEffect(() => { engine.onStatus = (s, d) => { setStatus(s); setProblem(s === 'error' ? d ?? '' : ''); }; }, []);
   useEffect(() => { engine.sync(rig); }, [rig]);
+  useEffect(() => { engine.refreshLibrary(); }, [mine]);
   useEffect(() => { engine.select(riff).catch(() => say('Não foi possível abrir esse áudio.')); }, [riff]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3200); return () => clearTimeout(t); }, [toast]);
   const say = (m: string) => setToast(m);
@@ -65,8 +77,9 @@ export default function App() {
         : each(r, where, (p) => ({ ...p, p: { ...p.p, [id]: v } }))), `${where}.${id}`),
       patch: (p, key) => set((r) => ({ ...r, ...p }), key),
       gate: () => set((r) => { if (r.gate >= 0.1) { lastGate.current = r.gate; return { ...r, gate: 0 }; } return { ...r, gate: lastGate.current }; }),
-      swap: (uid, id) => set((r) => each(r, uid, (p) => ({ ...mkPedal(id), uid, on: p.on }))),
-      model: (slot, id) => set((r) => ({ ...r, [slot]: { ...(slot === 'ampA' || slot === 'ampB' ? mkAmp(id) : mkCab(id)), p: r[slot].p } })),
+      swap: (uid, id) => set((r) => each(r, uid, (p) => ({ ...pedalOf(id), uid, on: p.on }))),
+      voice: (uid, voice) => set((r) => each(r, uid, (p) => ({ ...p, voice }))),
+      model: (slot, id) => set((r) => ({ ...r, [slot]: { ...(slot === 'ampA' || slot === 'ampB' ? ampOf(id) : mkCab(id)), p: r[slot].p } })),
       toggle: (uid) => set((r) => each(r, uid, (p) => ({ ...p, on: !p.on }))),
       remove: (id) => set((r) => relay(r, (l) => ZONES.forEach((z) => { l[z] = l[z].filter((x) => idOf(x) !== id); }))),
       move: (id, zone, index) => set((r) => {
@@ -82,12 +95,30 @@ export default function App() {
     };
   }, [set]);
 
-  const loadNam = async (f: File) => {
-    const slot = slotA.current;
-    try { const t = await f.text(); if (!JSON.parse(t).architecture) throw 0; custom.nam[slot] = t; } catch { return say('Esse arquivo não é uma captura .nam válida.'); }
-    set((r) => ({ ...r, [slot]: { ...r[slot], id: 'custom', voice: 'f' } }));
-    engine.refreshCustom(); say(`${f.name} carregado no amp.`);
+  const useCapture = (m: Mine) => {
+    const id = `custom:${m.id}`;
+    if (want === 'amp') act.model(aim as 'ampA' | 'ampB', id); else if (aim && find(rig, aim)) act.swap(aim, id); else insert(pedalOf(id));
+    captures.current!.close(); say(`“${m.name}” no lugar.`);
   };
+  const bring = async (files: File[]) => {
+    const got: Mine[] = [], failed: Importing['failed'] = [], lone = files.length === 1 && !/\.zip$/i.test(files[0].name);
+    let n = 0, kept = true;
+    for await (const x of unpack(files)) {
+      setImporting({ busy: `Lendo ${++n}…`, failed: [...failed] });
+      try {
+        const p = await parse(x.name, await x.text()), kind = lone ? want : p.kind ?? want;
+        const trim = await engine.measure(p.json, LEVEL[kind]).catch(() => { throw new Error('Não consegui tocar essa captura.'); });
+        const m: Mine = { ...p, kind, trim, at: Date.now() };
+        kept = (await keep(m)) && kept; got.push(m);
+      } catch (e) { failed.push({ name: x.name.replace(/^.*\//, ''), why: (e as Error).message }); }
+    }
+    if (!n) failed.push({ name: files[0].name, why: 'Não há capturas nesse arquivo.' });
+    setImporting({ busy: '', failed });
+    if (got.length === 1 && !failed.length) useCapture(got[0]);
+    else if (got.length) say(`${got.length} capturas importadas.`);
+    if (got.length && !kept) say('O navegador não deixou salvar: as capturas somem ao fechar a página.');
+  };
+  const retype = (m: Mine, kind: Mine['kind']) => { if (kind !== m.kind) void keep({ ...m, kind, trim: m.trim + LEVEL[kind] - LEVEL[m.kind] }); };
   const loadIr = async (f: File) => {
     const slot = slotC.current;
     try { custom.ir[slot] = await engine.ctx.decodeAudioData(await f.arrayBuffer()); } catch { return say('Não consegui ler esse arquivo de áudio.'); }
@@ -152,7 +183,7 @@ export default function App() {
   const share = async () => {
     const url = `${location.href.split('#')[0]}#r=${encodeRig(rig)}`;
     history.replaceState(null, '', url);
-    try { await navigator.clipboard.writeText(url); say('Link do patch copiado.'); } catch { say('O link está na barra de endereço.'); }
+    try { await navigator.clipboard.writeText(url); say([rig.ampA, rig.ampB, ...pedalsOf(rig)].some((x) => x.id === 'custom') ? 'Link copiado. Suas capturas não vão junto: quem abrir precisa ter os arquivos.' : 'Link do patch copiado.'); } catch { say('O link está na barra de endereço.'); }
   };
   // lamps, LEDs and cables follow the guitar; nothing is written while the level stands still
   useEffect(() => {
@@ -164,6 +195,7 @@ export default function App() {
     });
   }, []);
   const insert = (x: Item) => { set((r) => relay(r, (l) => { l[adding.zone].splice(adding.index, 0, x); })); setSel(idOf(x)); library.current!.close(); };
+  const shelf = [...PEDAL_MODELS, ...mineModels(mine, 'pedal')].filter((m) => matches(m, search));
   const ghost = drag && itemsOf(rig).find((x) => idOf(x) === drag.uid);
 
   return (
@@ -183,12 +215,11 @@ export default function App() {
       </header>
 
       <main>
-        <Editor engine={engine} rig={rig} sel={sel} act={act} openNam={openNam} openIr={openIr} />
-        <Chain rig={rig} sel={sel} setSel={setSel} act={act} live={live} playing={playing} engine={engine} drag={drag} grab={grab} openNam={openNam} openIr={openIr}
-          add={(zone, index) => { setAdding({ zone, index }); library.current!.showModal(); }} />
+        <Editor engine={engine} rig={rig} sel={sel} act={act} openMine={openMine} openIr={openIr} />
+        <Chain rig={rig} sel={sel} setSel={setSel} act={act} live={live} playing={playing} engine={engine} drag={drag} grab={grab} openMine={openMine} openIr={openIr}
+          add={(zone, index) => { setAdding({ zone, index }); setSearch(''); library.current!.showModal(); }} />
         <Patches list={list} rig={rig} open={drawer} close={() => setDrawer(false)} load={load} save={save} erase={erase} credits={() => credits.current!.showModal()} />
       </main>
-      <input ref={namFile} type="file" accept=".nam,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadNam(f); e.target.value = ''; }} />
       <input ref={irFile} type="file" accept=".wav,audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadIr(f); e.target.value = ''; }} />
 
       <Transport engine={engine} rigName={rig.name} riff={riff} files={files} status={status} playing={playing} setPlaying={setPlaying} live={live} setLive={setLive}
@@ -204,19 +235,24 @@ export default function App() {
 
       <dialog ref={library} className="library" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         <form method="dialog"><h2>Adicionar módulo</h2><button>Fechar</button></form>
-        {(free('amp') || free('cab')) && <section><h3>Amp e gabinete</h3><div className="shelf">
+        <input id="library-search" type="search" placeholder="Buscar pedal" aria-label="Buscar pedal" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+        {!search && (free('amp') || free('cab')) && <section><h3>Amp e gabinete</h3><div className="shelf">
           {(['amp', 'cab'] as const).map((k) => { const s: Slot | undefined = free(k); return s && <button key={k} onClick={() => insert(s)}><Tile tag={k === 'amp' ? 'AMP' : 'CAB'} /><b>{(k === 'amp' ? ampLook : cabLook)(rig[s].id).name}</b><small>{k === 'amp' ? 'Amplificador' : 'Gabinete'}</small></button>; })}
         </div></section>}
         {pedalsOf(rig).length >= MAX_PEDALS && <p>A cadeia já tem {MAX_PEDALS} pedais. Remova um para adicionar outro.</p>}
-        {KINDS.map((k) => (
-          <section key={k}><h3>{k}</h3><div className="shelf">
-            {PEDAL_MODELS.filter((p) => p.group === k).map((p) => (
-              <button key={p.id} disabled={pedalsOf(rig).length >= MAX_PEDALS} onClick={() => insert(mkPedal(p.id))}><Tile tag={p.look.tag} shape={p.look.shape} /><b>{p.look.name}</b><small>{p.look.what}</small></button>
-            ))}
-          </div></section>
-        ))}
+        {[...KINDS, MINE].map((k) => {
+          const l = shelf.filter((p) => p.group === k), full = pedalsOf(rig).length >= MAX_PEDALS;
+          return (l.length > 0 || (k === MINE && !search)) && <section key={k}><h3>{k}</h3><div className="shelf">
+            {l.map((p) => <button key={p.id} disabled={full} onClick={() => insert(pedalOf(p.id))}><Tile tag={p.look.tag} shape={p.look.shape} /><b>{p.look.name}</b><small>{p.look.what}</small></button>)}
+            {k === MINE && !search && <button disabled={full} onClick={() => openMine('')}><Icon name="plus" /><b>Importar captura…</b><small>.nam, .json ou .zip</small></button>}
+          </div></section>;
+        })}
+        {!!search && !shelf.length && <p>Nenhum pedal com esse nome.</p>}
       </dialog>
 
+      <dialog ref={captures} className="captures" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+        <Captures want={want} state={importing} bring={bring} use={useCapture} retype={retype} erase={(m) => void forget(m.id)} />
+      </dialog>
       <dialog ref={credits} className="credits" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}><Credits /></dialog>
     </div>
   );

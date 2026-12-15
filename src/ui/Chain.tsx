@@ -1,7 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent as RPointer, type ReactNode } from 'react';
-import { KINDS, ROUTINGS, show, type Routing } from '../catalog';
-import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, TAG_COLOR, pedalLook, type Look, type Tag } from '../looks';
-import { arrange, idOf, isSlot, layoutOf, type AmpSlot, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from '../state';
+import { ROUTINGS, show, type Routing } from '../catalog';
+import { useMine } from '../library';
+import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, TAG_COLOR, mineModels, pedalLook, type Look, type Model, type Tag } from '../looks';
+import { arrange, idOf, isSlot, layoutOf, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from '../state';
 import type { Engine } from '../audio/engine';
 import { GATE, type Actions } from './Editor';
 import { Icon } from './Icon';
@@ -30,34 +31,46 @@ const ICON: Record<Routing, string> = {
   wetdry: 'M2 10h26M14 6v8M28 10l8-6h22M28 10l8 6h22M46 12v8', estereo: 'M2 10h20l8-6h14l8 6M22 10l8 6h14l8-6h6M14 6v8',
 };
 
+const IMPORT = 'import';
+/** Options of a model picker, under their families. `now` is what is loaded, which may be a capture this browser does not have. */
+function Options({ models, now, name }: { models: Model[]; now: string; name?: string }) {
+  const groups = [...new Set(models.map((m) => m.group!))];
+  return <>
+    {!models.some((m) => m.id === now) && <option value={now}>{name ?? 'Captura ausente'}</option>}
+    {groups.map((k) => <optgroup key={k} label={k}>{models.filter((m) => m.group === k).map((m) => <option key={m.id} value={m.id}>{m.look.name}</option>)}</optgroup>)}
+    <option value={IMPORT}>Importar captura…</option>
+  </>;
+}
+const nowOf = (x: { id: string; voice: string }) => (x.id === 'custom' ? `custom:${x.voice}` : x.id);
+
 export interface Drag { uid: string; x: number; y: number; zone: Zone; index: number }
 
-export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab, add, openNam, openIr }: {
+export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab, add, openMine, openIr }: {
   rig: Rig; sel: string; setSel: (s: string) => void; act: Actions; live: boolean; playing: boolean; engine: Engine; drag: Drag | null;
-  grab: (e: RPointer<HTMLElement>, id: string) => void; add: (z: Zone, index: number) => void; openNam: (s: AmpSlot) => void; openIr: (s: CabSlot) => void;
+  grab: (e: RPointer<HTMLElement>, id: string) => void; add: (z: Zone, index: number) => void; openMine: (id: string) => void; openIr: (s: CabSlot) => void;
 }) {
   const layout = layoutOf(rig), route = ROUTINGS.find((r) => r.id === layout);
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null), mine = useMine();
   useEffect(() => { scroller.current?.querySelector('.cell.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel, rig.split]);
 
   const pedal = (p: Pedal) => {
-    const look = pedalLook(p.id);
+    const look = pedalLook(p.id, p.id === 'custom' ? mine.find((m) => m.id === p.voice)?.name ?? p.file : undefined);
     return <>
       <button className="pill" aria-pressed={p.on} onClick={() => act.toggle(p.uid)} aria-label={`${p.on ? 'Desligar' : 'Ligar'} ${look.name}`}>{p.on ? 'ON' : 'OFF'}</button>
       <button className="grab" onPointerDown={(e) => grab(e, p.uid)} onClick={(e) => { if (e.detail === 0) setSel(p.uid); }} aria-label={`Editar ${look.name}`}><Tile tag={look.tag} shape={look.shape} off={!p.on} /></button>
-      <select id={`m-${p.uid}`} value={p.id} onChange={(e) => { setSel(p.uid); act.swap(p.uid, e.target.value); }} aria-label="Modelo do pedal">
-        {KINDS.map((k) => <optgroup key={k} label={k}>{PEDAL_MODELS.filter((m) => m.group === k).map((m) => <option key={m.id} value={m.id}>{m.look.name}</option>)}</optgroup>)}
+      <select id={`m-${p.uid}`} value={nowOf(p)} onChange={(e) => { setSel(p.uid); if (e.target.value === IMPORT) openMine(p.uid); else act.swap(p.uid, e.target.value); }} aria-label="Modelo do pedal">
+        <Options models={[...PEDAL_MODELS, ...mineModels(mine, 'pedal')]} now={nowOf(p)} name={p.file} />
       </select>
     </>;
   };
   const box = (slot: Slot) => {
-    const amp = slot === 'ampA' || slot === 'ampB', models = amp ? AMP_MODELS : CAB_MODELS, letter = slot[3], kind = amp ? 'amplificador' : 'gabinete';
-    const pick = (id: string) => { setSel(slot); if (id !== 'custom') act.model(slot, id); else if (amp) openNam(slot); else openIr(slot); };
+    const amp = slot === 'ampA' || slot === 'ampB', now = amp ? nowOf(rig[slot]) : rig[slot].id, letter = slot[3], kind = amp ? 'amplificador' : 'gabinete';
+    const pick = (id: string) => { setSel(slot); if (id === IMPORT) openMine(slot); else if (id === 'custom') openIr(slot as CabSlot); else act.model(slot, id); };
     return <>
       <span className="pill fixed">{amp ? 'AMP' : 'CAB'} {letter}</span>
       <button className="grab" onPointerDown={(e) => grab(e, slot)} onClick={(e) => { if (e.detail === 0) setSel(slot); }} aria-label={`Editar ${kind} ${letter}`}><Tile tag={amp ? 'AMP' : 'CAB'} /></button>
-      <select id={`m-${slot}`} value={rig[slot].id} onChange={(e) => pick(e.target.value)} aria-label={`Modelo do ${kind} ${letter}`}>
-        {models.map((m) => <option key={m.id} value={m.id}>{m.id === 'custom' ? (amp ? 'Abrir .nam…' : 'Abrir IR…') : m.look.name}</option>)}
+      <select id={`m-${slot}`} value={now} onChange={(e) => pick(e.target.value)} aria-label={`Modelo do ${kind} ${letter}`}>
+        {amp ? <Options models={[...AMP_MODELS, ...mineModels(mine, 'amp')]} now={now} name={rig[slot].file} /> : CAB_MODELS.map((m) => <option key={m.id} value={m.id}>{m.id === 'custom' ? 'Abrir IR…' : m.look.name}</option>)}
       </select>
     </>;
   };

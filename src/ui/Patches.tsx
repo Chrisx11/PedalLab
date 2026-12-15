@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 const slot = (i: number) => `${String(Math.floor(i / 4) + 1).padStart(2, '0')}-${'ABCD'[i % 4]}`;
 /** Everything that makes the sound, without the ids generated at run time. */
 const print = (r: Rig) => {
-  const line = (l: Item[]) => l.map((x) => (isSlot(x) ? x : [x.id, x.on, Object.values(x.p)])), cfg = (x: Amp | Cab) => [x.id, 'voice' in x ? x.voice : x.ir, Object.values(x.p)];
+  const line = (l: Item[]) => l.map((x) => (isSlot(x) ? x : [x.id, x.voice, x.on, Object.values(x.p)])), cfg = (x: Amp | Cab) => [x.id, 'voice' in x ? x.voice : x.ir, Object.values(x.p)];
   return JSON.stringify([r.split, r.gate, line(r.pre), line(r.a), line(r.b), line(r.post), itemsOf(r).filter(isSlot).map((s) => cfg(r[s]))]);
 };
 

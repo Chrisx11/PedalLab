@@ -1,7 +1,9 @@
-import { IrNode, fetchIr, fetchModel, type NamEngine } from 'neural-amp-modeler-wasm';
+import { IrNode, fetchIr, fetchModel } from 'neural-amp-modeler-wasm';
 import { ampDef, asset, cabDef, highCut, law, lowCut, pedalDef, stepOf } from '../catalog';
 import type { Amp, Cab, Knobs, Pedal } from '../state';
-import { loadCapture } from './nam';
+import { loadCapture, type Capture, type Nam } from './nam';
+import { mineOf, ready as libraryReady } from '../library';
+import LEVELS from './levels.json';
 import { TRIM } from './trim';
 
 /** One box in the chain: a way in, a way out, and its knobs. */
@@ -19,7 +21,9 @@ export const db = (x: number) => Math.pow(10, x / 20);
 /** 5 is unity, 10 is +12 dB, 0 is silence. */
 const level = (v: number) => db((v - 5) * 2.4) * Math.min(1, v);
 /** Custom files the person loads, kept in memory. */
-export const custom: { nam: Record<string, string>; ir: Record<string, AudioBuffer> } = { nam: {}, ir: {} };
+export const custom: { ir: Record<string, AudioBuffer> } = { ir: {} };
+/** Level correction, in dB, of the captures in src/captures.json (see `calibrate` in engine.ts). */
+const levels = LEVELS as Record<string, number>;
 
 const aims = new WeakMap<AudioParam, number>();
 const glide = (param: AudioParam, v: number, t = 0.015) => {
@@ -184,20 +188,46 @@ const NAM_EQ: Record<string, (c: BaseAudioContext) => { eq: BiquadFilterNode[]; 
   ds1: (c) => { const t = bq(c, 'highshelf', 1100), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); glide(l.gain, (5 - p.tone) * 1.2); return p.dist; } }; },
   hm2b: (c) => { const l = bq(c, 'peaking', 110, 0, 0.8), h = bq(c, 'peaking', 1150, 0, 0.9); return { eq: [l, h], set: (p) => { glide(l.gain, (p.low - 5) * 2.4); glide(h.gain, (p.high - 5) * 2.4); return p.dist; } }; },
 };
-const OUT = (p: Knobs) => p.level ?? p.output;
+const OUT = (p: Knobs) => p.level ?? p.output ?? p.volume;
+Object.assign(NAM_EQ, {
+  // pedals whose first voice is our own model
+  rat: (c) => { const t = bq(c, 'highshelf', 1200); return { eq: [t], set: (p) => { glide(t.gain, (4 - p.filter) * 2.4); return p.dist; } }; },
+  muff: (c) => { const t = bq(c, 'highshelf', 900), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); glide(l.gain, (5 - p.tone) * 1.2); return p.sustain - 1; } }; },
+  mt2: (c) => { const m = bq(c, 'peaking', 850, 0, 0.8), h = bq(c, 'highshelf', 4000); return { eq: [m, h], set: (p) => { glide(m.gain, (p.mid - 4) * 2.6); glide(h.gain, (p.high - 5) * 2.6); return p.dist - 1; } }; },
+} satisfies typeof NAM_EQ);
+/** The three knobs every other capture pedal has. */
+const PLAIN: (typeof NAM_EQ)[string] = (c) => { const t = bq(c, 'highshelf', 1300); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); return p.gain; } }; };
 
-async function namPedal(engine: NamEngine, id: string): Promise<Core> {
-  const c = engine.context, cap = await loadCapture(engine, await fetchModel(asset(`nam/${pedalDef(id).nam}.nam`))), tone = NAM_EQ[id](c), o = gain(c);
-  line(cap.node, ...tone.eq, o);
-  return { in: cap.node, out: o, active: cap.active, stop: () => cap.dispose(), set(p) {
-    const d = (tone.set(p) - 5) * 3;
-    glide(cap.inputGain, db(d)); glide(o.gain, level(OUT(p)) * db(-d * 0.45));
-  } };
+/** The capture behind a pedal or amp. Null when it is one of the person's own and is not in this browser. */
+async function source(id: string, voice: string, nam: string): Promise<{ json: string; trim: number } | null> {
+  if (id !== 'custom') return { json: await fetchModel(asset(`nam/${nam}.nam`)), trim: levels[nam] ?? 0 };
+  await libraryReady;
+  const m = mineOf(voice);
+  return m ? { json: m.json, trim: m.trim } : null;
+}
+/** Gain knob of a capture, 0–10: the trained knob when there is one, otherwise how hard the input is pushed. Returns the level to give back, in dB. */
+function push(cap: Capture, v: number, back: number) {
+  if (cap.drive) { glide(cap.drive, Math.min(1, Math.max(0, v / 10)), 0.03); return 0; }
+  const d = (v - 5) * 3;
+  glide(cap.inputGain, db(d) * (cap.gainIn ?? 1));
+  return -d * back;
 }
 
-export async function makePedal(engine: NamEngine, pedal: Pedal): Promise<Unit> {
-  const c = engine.context, core = pedalDef(pedal.id).nam ? await namPedal(engine, pedal.id) : DSP[pedal.id](c);
-  const i = gain(c), dry = gain(c, 0), wet = gain(c, 0), o = gain(c), trim = gain(c, db(TRIM.pedal[pedal.id] ?? 0));
+async function namPedal(engine: Nam, id: string, json: string): Promise<Core> {
+  const c = engine.context, cap = await loadCapture(engine, json), tone = (NAM_EQ[id] ?? PLAIN)(c), o = gain(c);
+  line(cap.node, ...tone.eq, o);
+  return { in: cap.node, out: o, active: cap.active, stop: () => cap.dispose(), set(p) { const back = push(cap, tone.set(p), 0.45); glide(o.gain, level(OUT(p)) * db(back)); } };
+}
+/** Stands in for a capture that is not in this browser: the signal goes straight through. */
+const wireOnly = (c: BaseAudioContext): Core => { const g = gain(c); return { in: g, out: g, set() {} }; };
+
+export async function makePedal(engine: Nam, pedal: Pedal): Promise<Unit> {
+  const c = engine.context, voices = pedalDef(pedal.id).voices, voice = voices.find((v) => v.id === pedal.voice), own = pedal.id === 'custom' || !!voice?.nam;
+  const src = own ? await source(pedal.id, pedal.voice, voice?.nam ?? '') : null;
+  const core = src ? await namPedal(engine, pedal.id, src.json) : own ? wireOnly(c) : DSP[pedal.id](c);
+  // the first voice of the original pedals keeps its hand-measured level
+  const fix = voice && voice === voices[0] && pedal.id in TRIM.pedal ? TRIM.pedal[pedal.id] : src?.trim ?? 0;
+  const i = gain(c), dry = gain(c, 0), wet = gain(c, 0), o = gain(c), trim = gain(c, db(fix));
   line(i, dry, o); line(i, core.in); line(core.out, trim, wet, o);
   return {
     input: i, output: o, ready: core.ready,
@@ -215,19 +245,18 @@ export const ampEq = (p: Knobs): [BiquadFilterType, number, number, number][] =>
   ['lowshelf', 130, (p.bass - 5) * 2.2, 0.7], ['peaking', 620, (p.mid - 5) * 2, 0.7], ['highshelf', 2200, (p.treble - 5) * 2, 0.7], ['peaking', 4300, (p.presence - 5) * 1.6, 0.8],
 ];
 
-export async function makeAmp(engine: NamEngine, amp: Amp, slot: string): Promise<Unit> {
-  const c = engine.context, voice = ampDef(amp.id).voices.find((v) => v.id === amp.voice)!;
-  const json = amp.id === 'custom' ? custom.nam[slot] : await fetchModel(asset(`nam/${voice.nam}.nam`));
-  if (!json) throw new Error('nenhum arquivo .nam carregado');
-  const cap = await loadCapture(engine, json);
-  const eq = ampEq(amp.p).map(([type, f, , q]) => bq(c, type, f, 0, q)), o = gain(c), trim = db(TRIM.amp[voice.nam] ?? 0);
+export async function makeAmp(engine: Nam, amp: Amp): Promise<Unit> {
+  const c = engine.context, voice = ampDef(amp.id).voices.find((v) => v.id === amp.voice), src = await source(amp.id, amp.voice, voice?.nam ?? '');
+  if (!src) { const g = gain(c); return { input: g, output: g, set() {}, dispose: () => g.disconnect() }; }
+  const cap = await loadCapture(engine, src.json);
+  const eq = ampEq(amp.p).map(([type, f, , q]) => bq(c, type, f, 0, q)), o = gain(c), trim = db(TRIM.amp[voice?.nam ?? ''] ?? src.trim);
   line(cap.node, ...eq, o);
   return {
     input: cap.node, output: o,
     set(p) {
-      const d = (p.gain - 5) * 3;
-      glide(cap.inputGain, db(d)); ampEq(p).forEach(([, , g], i) => glide(eq[i].gain, g));
-      glide(o.gain, level(p.master) * trim * db(-d * 0.5));
+      const back = push(cap, p.gain, 0.5);
+      ampEq(p).forEach(([, , g], i) => glide(eq[i].gain, g));
+      glide(o.gain, level(p.master) * trim * db(back));
     },
     dispose() { cap.dispose(); o.disconnect(); },
   };

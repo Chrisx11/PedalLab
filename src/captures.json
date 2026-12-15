@@ -1,0 +1,1662 @@
+{
+ "pedals": [
+  {
+   "id": "ts9",
+   "brand": "Ibanez",
+   "name": "TS9 Tube Screamer",
+   "short": "Ibanez TS9",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "O irmão mais aberto do TS808. Empurra qualquer amp valvulado.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "ts9-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    },
+    {
+     "id": "padrao",
+     "label": "Padrão",
+     "nam": "ts9-padrao",
+     "by": "Tim R"
+    },
+    {
+     "id": "mais-drive",
+     "label": "Mais drive",
+     "nam": "ts9-mais-drive",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "od808",
+   "brand": "Maxon",
+   "name": "OD808 Overdrive",
+   "short": "Maxon OD808",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Corta o grave e empurra o médio. Clássico para apertar amps de metal.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "od808-captura",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "sd805",
+   "brand": "Seymour Duncan",
+   "name": "805 Overdrive",
+   "short": "Seymour Duncan 805",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Pensado para deixar a distorção do amp mais justa.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "sd805-captura",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "m77",
+   "brand": "MXR",
+   "name": "M77 Custom Badass Modified OD",
+   "short": "MXR Modified O.D.",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Boost de médios com controle de grave. Quatro regulagens capturadas.",
+   "voices": [
+    {
+     "id": "tone-5",
+     "label": "Tone 5",
+     "nam": "m77-tone-5",
+     "by": "Tudor N"
+    },
+    {
+     "id": "tone-6-5",
+     "label": "Tone 6,5",
+     "nam": "m77-tone-6-5",
+     "by": "Tudor N"
+    },
+    {
+     "id": "tone-10",
+     "label": "Tone 10",
+     "nam": "m77-tone-10",
+     "by": "Tudor N"
+    },
+    {
+     "id": "com-bump",
+     "label": "Com Bump",
+     "nam": "m77-com-bump",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "precision",
+   "brand": "Horizon Devices",
+   "name": "Precision Drive",
+   "short": "Horizon Precision Drive",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Ataque seletivo para riffs rápidos em afinação baixa.",
+   "voices": [
+    {
+     "id": "attack-4",
+     "label": "Attack 4",
+     "nam": "precision-attack-4",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "aberto",
+     "label": "Aberto",
+     "nam": "precision-aberto",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "clone-pcb",
+     "label": "Clone PCB",
+     "nam": "precision-clone-pcb",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "grind",
+   "brand": "Fortin",
+   "name": "Grind Mini",
+   "short": "Fortin Grind",
+   "what": "Boost",
+   "kind": "Drive",
+   "about": "Boost agressivo de médio-agudo para metal moderno.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "grind-captura",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "f33",
+   "brand": "Fortin",
+   "name": "33 (clone DemonFX)",
+   "short": "Fortin 33",
+   "what": "Boost",
+   "kind": "Drive",
+   "about": "Boost apertado com corte de grave. A captura é de um clone.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "f33-captura",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "epb",
+   "brand": "Xotic",
+   "name": "EP Booster (clone DemonFX)",
+   "short": "Xotic EP Booster",
+   "what": "Boost",
+   "kind": "Drive",
+   "about": "Engorda o som sem distorcer muito. As chaves mudam grave e brilho.",
+   "voices": [
+    {
+     "id": "chaves-dd",
+     "label": "Chaves ↓↓",
+     "nam": "epb-chaves-dd",
+     "by": "Tudor N"
+    },
+    {
+     "id": "chaves-du",
+     "label": "Chaves ↓↑",
+     "nam": "epb-chaves-du",
+     "by": "Tudor N"
+    },
+    {
+     "id": "chaves-ud",
+     "label": "Chaves ↑↓",
+     "nam": "epb-chaves-ud",
+     "by": "Tudor N"
+    },
+    {
+     "id": "chaves-uu",
+     "label": "Chaves ↑↑",
+     "nam": "epb-chaves-uu",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "plumes",
+   "brand": "EarthQuaker Devices",
+   "name": "Plumes (clone)",
+   "short": "EarthQuaker Plumes",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Overdrive verde com chave de clipagem. A captura é de um clone.",
+   "voices": [
+    {
+     "id": "chave-1",
+     "label": "Chave 1",
+     "nam": "plumes-chave-1",
+     "by": "Keith B"
+    },
+    {
+     "id": "chave-3",
+     "label": "Chave 3",
+     "nam": "plumes-chave-3",
+     "by": "Keith B"
+    }
+   ]
+  },
+  {
+   "id": "dirtytree",
+   "brand": "DirtyTree",
+   "name": "DT-33 e DT-TC",
+   "short": "Dirty Tree",
+   "what": "Boost",
+   "kind": "Drive",
+   "about": "Dois boosts artesanais para deixar o alto ganho mais definido.",
+   "voices": [
+    {
+     "id": "dt-33",
+     "label": "DT-33",
+     "nam": "dirtytree-dt-33",
+     "by": "Peter N"
+    },
+    {
+     "id": "dt-tc",
+     "label": "DT-TC",
+     "nam": "dirtytree-dt-tc",
+     "by": "Peter N"
+    }
+   ]
+  },
+  {
+   "id": "barber",
+   "brand": "Barber",
+   "name": "Gain Changer",
+   "short": "Barber Gain Changer",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Vai do quase limpo ao crunch cheio.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "barber-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "benson",
+   "brand": "Benson",
+   "name": "Chimera",
+   "short": "Benson Preamp",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Responde ao toque como um amp pequeno no limite.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "benson-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "bblue",
+   "brand": "Bogner",
+   "name": "Ecstasy Blue",
+   "short": "Bogner Ecstasy Blue",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "O canal de crunch de um amp boutique, em forma de pedal.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "bblue-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "protein",
+   "brand": "Browne Amplification",
+   "name": "Protein",
+   "short": "Browne Protein",
+   "what": "Overdrive duplo",
+   "kind": "Drive",
+   "about": "Dois overdrives em uma caixa, um azul e um verde.",
+   "voices": [
+    {
+     "id": "azul-knob-treinado",
+     "label": "Azul, knob treinado",
+     "nam": "protein-azul-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    },
+    {
+     "id": "verde-knob-treinado",
+     "label": "Verde, knob treinado",
+     "nam": "protein-verde-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "xbb",
+   "brand": "Xotic",
+   "name": "BB Preamp",
+   "short": "Xotic BB Preamp",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Overdrive gordo, bom para solo de blues rock.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "xbb-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "tumnus",
+   "brand": "Wampler",
+   "name": "Tumnus",
+   "short": "Wampler Tumnus",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "A receita do Klon Centaur em uma caixa menor.",
+   "voices": [
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "tumnus-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "countess",
+   "brand": "Victory",
+   "name": "V1 The Countess",
+   "short": "Victory V1 Countess",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Canal de amp inglês em pedal, com médio cheio.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "countess-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "smallbox",
+   "brand": "Friedman",
+   "name": "Small Box",
+   "short": "Friedman Small Box",
+   "what": "Overdrive",
+   "kind": "Drive",
+   "about": "Rock clássico britânico com ganho de sobra.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "smallbox-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "ethos",
+   "brand": "Custom Tones",
+   "name": "Ethos, canal Lead",
+   "short": "Custom Tones Ethos",
+   "what": "Pré em pedal",
+   "kind": "Drive",
+   "about": "Solo fluido e vocal, no estilo dos amps boutique americanos.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "ethos-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "mxr78",
+   "brand": "MXR",
+   "name": "M78 Custom Badass '78 Distortion",
+   "short": "MXR '78 Distortion",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Distorção dos anos 70 com grave mais firme.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "mxr78-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "revv",
+   "brand": "Revv",
+   "name": "G4",
+   "short": "Revv G4",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Alto ganho moderno, denso e articulado.",
+   "voices": [
+    {
+     "id": "knob-treinado",
+     "label": "Knob treinado",
+     "nam": "revv-knob-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "os2",
+   "brand": "Boss",
+   "name": "OS-2 OverDrive/Distortion",
+   "short": "Boss OS-2",
+   "what": "Overdrive e distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Mistura overdrive e distorção na mesma caixa.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "os2-captura",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "slop",
+   "brand": "Soldano",
+   "name": "Super Lead Overdrive (pedal)",
+   "short": "Soldano SLO",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Ganho de cabeçote californiano em uma caixa pequena.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "slop-captura",
+     "by": "Jason Z"
+    }
+   ]
+  },
+  {
+   "id": "crunchbox",
+   "brand": "MI Audio",
+   "name": "Crunch Box",
+   "short": "MI Audio Crunch Box",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Som de cabeçote britânico quente, direto do pedal.",
+   "voices": [
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "crunchbox-ganho-alto",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-medio",
+     "label": "Ganho médio",
+     "nam": "crunchbox-ganho-medio",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "jugend",
+   "brand": "God City Instruments",
+   "name": "Jugendstil",
+   "short": "God City Jugendstil",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Distorção crua para hardcore e metal.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "jugend-captura",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "axeg",
+   "brand": "PAiA",
+   "name": "Axe Grinder",
+   "short": "PAiA Axe Grinder",
+   "what": "Distorção",
+   "kind": "Fuzz e distorção",
+   "about": "Distorção de kit para montar, áspera e barata no melhor sentido.",
+   "voices": [
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "axeg-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "cock",
+   "brand": "Electro-Harmonix",
+   "name": "Cock Fight",
+   "short": "EHX Cock Fight",
+   "what": "Fuzz",
+   "kind": "Fuzz e distorção",
+   "about": "Fuzz com filtro vocal parado em uma posição.",
+   "voices": [
+    {
+     "id": "drive-alto",
+     "label": "Drive alto",
+     "nam": "cock-drive-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "ceres",
+   "brand": "KSR",
+   "name": "Ceres e Vesta",
+   "short": "KSR Ceres",
+   "what": "Pré em pedal",
+   "kind": "Fuzz e distorção",
+   "about": "Dois prés de alto ganho, dois canais de cada.",
+   "voices": [
+    {
+     "id": "ceres-azul",
+     "label": "Ceres azul",
+     "nam": "ceres-ceres-azul",
+     "by": "Jason Z"
+    },
+    {
+     "id": "ceres-roxo",
+     "label": "Ceres roxo",
+     "nam": "ceres-ceres-roxo",
+     "by": "Jason Z"
+    },
+    {
+     "id": "vesta-azul",
+     "label": "Vesta azul",
+     "nam": "ceres-vesta-azul",
+     "by": "Jason Z"
+    },
+    {
+     "id": "vesta-roxo",
+     "label": "Vesta roxo",
+     "nam": "ceres-vesta-roxo",
+     "by": "Jason Z"
+    }
+   ]
+  },
+  {
+   "id": "dp3x",
+   "brand": "Tech 21",
+   "name": "dUg DP-3X",
+   "short": "Tech 21 dUg DP-3X",
+   "what": "Pré de baixo",
+   "kind": "Fuzz e distorção",
+   "about": "Pré de baixo com drive. Em guitarra grave, vira um rosnado.",
+   "voices": [
+    {
+     "id": "tudo-no-maximo",
+     "label": "Tudo no máximo",
+     "nam": "dp3x-tudo-no-maximo",
+     "by": "Jason Z"
+    }
+   ]
+  },
+  {
+   "id": "rocket",
+   "brand": "Rockman",
+   "name": "XPR",
+   "short": "Rockman XPR",
+   "what": "Pré de estúdio",
+   "kind": "Fuzz e distorção",
+   "about": "O som comprimido do rock de arena dos anos 80. Use com um amp limpo.",
+   "voices": [
+    {
+     "id": "distorcao",
+     "label": "Distorção",
+     "nam": "rocket-distorcao",
+     "by": "GuitarML"
+    },
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "rocket-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "acustico",
+     "label": "Acústico",
+     "nam": "rocket-acustico",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "xcomp",
+   "brand": "Xotic",
+   "name": "SP Compressor",
+   "short": "Xotic SP Compressor",
+   "what": "Compressor",
+   "kind": "Dinâmica",
+   "about": "Compressão suave que deixa o limpo mais cheio.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "xcomp-captura",
+     "by": "GuitarML"
+    },
+    {
+     "id": "outra-unidade",
+     "label": "Outra unidade",
+     "nam": "xcomp-outra-unidade",
+     "by": "GuitarML"
+    }
+   ]
+  }
+ ],
+ "amps": [
+  {
+   "id": "bjr",
+   "brand": "Fender",
+   "name": "Blues Junior",
+   "short": "Fender Blues Junior",
+   "group": "Limpos",
+   "cab": "princeton",
+   "about": "Combo pequeno que limpa e rosna conforme o volume.",
+   "voices": [
+    {
+     "id": "volume-treinado",
+     "label": "Volume treinado",
+     "nam": "bjr-volume-treinado",
+     "by": "GuitarML",
+     "knob": true
+    }
+   ]
+  },
+  {
+   "id": "princ",
+   "brand": "Fender",
+   "name": "Princeton",
+   "short": "Fender Princeton",
+   "group": "Limpos",
+   "cab": "princeton",
+   "about": "O limpo doce dos combos pequenos de gravação.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "princ-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "volume-alto",
+     "label": "Volume alto",
+     "nam": "princ-volume-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "dumble",
+   "brand": "Dumble",
+   "name": "Overdrive Special (kit)",
+   "short": "Dumble ODS",
+   "group": "Limpos",
+   "cab": "twin",
+   "about": "Limpo sedoso e lead que canta. Capturas de amps montados a partir de kit.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "dumble-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-baixo",
+     "label": "Ganho baixo",
+     "nam": "dumble-ganho-baixo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-medio",
+     "label": "Ganho médio",
+     "nam": "dumble-ganho-medio",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "dumble-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "mag59",
+   "brand": "Magnatone",
+   "name": "Super Fifty-Nine MkII",
+   "short": "Magnatone Super 59",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Crunch clássico dos anos 60, do brilho ao talo.",
+   "voices": [
+    {
+     "id": "canal-1",
+     "label": "Canal 1",
+     "nam": "mag59-canal-1",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-1-brilho",
+     "label": "Canal 1 brilho",
+     "nam": "mag59-canal-1-brilho",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-2",
+     "label": "Canal 2",
+     "nam": "mag59-canal-2",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-2-brilho",
+     "label": "Canal 2 brilho",
+     "nam": "mag59-canal-2-brilho",
+     "by": "Tim R"
+    },
+    {
+     "id": "em-ponte",
+     "label": "Em ponte",
+     "nam": "mag59-em-ponte",
+     "by": "Tim R"
+    },
+    {
+     "id": "empurrado",
+     "label": "Empurrado",
+     "nam": "mag59-empurrado",
+     "by": "Tim R"
+    },
+    {
+     "id": "no-talo",
+     "label": "No talo",
+     "nam": "mag59-no-talo",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "sc30",
+   "brand": "Matchless",
+   "name": "SC-30",
+   "short": "Matchless SC-30",
+   "group": "Crunch",
+   "cab": "ac30cab",
+   "about": "Classe A boutique: brilho, corpo e muita dinâmica.",
+   "voices": [
+    {
+     "id": "canal-1",
+     "label": "Canal 1",
+     "nam": "sc30-canal-1",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "v4",
+   "brand": "Victory",
+   "name": "V4 The Countess",
+   "short": "Victory V4 Countess",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Pré e potência ingleses com médio presente.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "v4-captura",
+     "by": "George B"
+    }
+   ]
+  },
+  {
+   "id": "kong",
+   "brand": "Ceriatone",
+   "name": "King Kong",
+   "short": "Ceriatone King Kong",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Três décadas de rock britânico no mesmo cabeçote.",
+   "voices": [
+    {
+     "id": "canal-1",
+     "label": "Canal 1",
+     "nam": "kong-canal-1",
+     "by": "George B"
+    },
+    {
+     "id": "anos-60",
+     "label": "Anos 60",
+     "nam": "kong-anos-60",
+     "by": "George B"
+    },
+    {
+     "id": "anos-70",
+     "label": "Anos 70",
+     "nam": "kong-anos-70",
+     "by": "George B"
+    },
+    {
+     "id": "anos-80",
+     "label": "Anos 80",
+     "nam": "kong-anos-80",
+     "by": "George B"
+    },
+    {
+     "id": "solo",
+     "label": "Solo",
+     "nam": "kong-solo",
+     "by": "George B"
+    }
+   ]
+  },
+  {
+   "id": "mol50",
+   "brand": "Ceriatone",
+   "name": "Molecular 50",
+   "short": "Ceriatone Molecular 50",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Britânico modificado, com ganho empilhado.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "mol50-captura",
+     "by": "Tudor N"
+    }
+   ]
+  },
+  {
+   "id": "sovtek",
+   "brand": "Sovtek",
+   "name": "MIG-50",
+   "short": "Sovtek MIG-50",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Cabeçote russo simples e barulhento. Adora pedal na frente.",
+   "voices": [
+    {
+     "id": "captura",
+     "label": "Captura",
+     "nam": "sovtek-captura",
+     "by": "Mikhail K"
+    }
+   ]
+  },
+  {
+   "id": "dsm",
+   "brand": "Friedman",
+   "name": "Dirty Shirley Mini",
+   "short": "Friedman Dirty Shirley",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Rock dos anos 70 em um cabeçote pequeno.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "dsm-limpo",
+     "by": "Sascha S"
+    },
+    {
+     "id": "ganho-baixo",
+     "label": "Ganho baixo",
+     "nam": "dsm-ganho-baixo",
+     "by": "Sascha S"
+    },
+    {
+     "id": "crunch-4",
+     "label": "Crunch 4",
+     "nam": "dsm-crunch-4",
+     "by": "Sascha S"
+    },
+    {
+     "id": "crunch-6",
+     "label": "Crunch 6",
+     "nam": "dsm-crunch-6",
+     "by": "Sascha S"
+    },
+    {
+     "id": "crunch-8",
+     "label": "Crunch 8",
+     "nam": "dsm-crunch-8",
+     "by": "Sascha S"
+    }
+   ]
+  },
+  {
+   "id": "ht40",
+   "brand": "Blackstar",
+   "name": "HT-40",
+   "short": "Blackstar HT-40",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Limpo redondo e canal de ganho versátil.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "ht40-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "ht40-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "jcm900",
+   "brand": "Marshall",
+   "name": "JCM900 Dual Reverb",
+   "short": "Marshall JCM900",
+   "group": "Crunch",
+   "cab": "marshall",
+   "about": "Os anos 90 britânicos, mais ásperos e abertos.",
+   "voices": [
+    {
+     "id": "canal-a-4",
+     "label": "Canal A, 4",
+     "nam": "jcm900-canal-a-4",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-a-8",
+     "label": "Canal A, 8",
+     "nam": "jcm900-canal-a-8",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-b-8",
+     "label": "Canal B, 8",
+     "nam": "jcm900-canal-b-8",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-b-12",
+     "label": "Canal B, 12",
+     "nam": "jcm900-canal-b-12",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-b-16",
+     "label": "Canal B, 16",
+     "nam": "jcm900-canal-b-16",
+     "by": "Tim R"
+    },
+    {
+     "id": "canal-b-20",
+     "label": "Canal B, 20",
+     "nam": "jcm900-canal-b-20",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "jcm2000",
+   "brand": "Marshall",
+   "name": "JCM2000",
+   "short": "Marshall JCM2000",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Do limpo ao lead saturado, com grave cheio.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "jcm2000-limpo",
+     "by": "Tim R"
+    },
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "jcm2000-crunch",
+     "by": "Tim R"
+    },
+    {
+     "id": "lead-6",
+     "label": "Lead 6",
+     "nam": "jcm2000-lead-6",
+     "by": "Tim R"
+    },
+    {
+     "id": "lead-8",
+     "label": "Lead 8",
+     "nam": "jcm2000-lead-8",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "jvm",
+   "brand": "Marshall",
+   "name": "JVM",
+   "short": "Marshall JVM",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Quatro canais, do limpo ao ganho moderno.",
+   "voices": [
+    {
+     "id": "limpo-verde",
+     "label": "Limpo verde",
+     "nam": "jvm-limpo-verde",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "crunch-laranja",
+     "label": "Crunch laranja",
+     "nam": "jvm-crunch-laranja",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "od1-verde",
+     "label": "OD1 verde",
+     "nam": "jvm-od1-verde",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "od2-vermelho",
+     "label": "OD2 vermelho",
+     "nam": "jvm-od2-vermelho",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "splawn",
+   "brand": "Splawn",
+   "name": "Pro Mod",
+   "short": "Splawn Pro Mod",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Três marchas de ganho sobre a base britânica.",
+   "voices": [
+    {
+     "id": "1-marcha",
+     "label": "1ª marcha",
+     "nam": "splawn-1-marcha",
+     "by": "Tim R"
+    },
+    {
+     "id": "2-marcha",
+     "label": "2ª marcha",
+     "nam": "splawn-2-marcha",
+     "by": "Tim R"
+    },
+    {
+     "id": "3-marcha",
+     "label": "3ª marcha",
+     "nam": "splawn-3-marcha",
+     "by": "Tim R"
+    },
+    {
+     "id": "segundo-od",
+     "label": "Segundo OD",
+     "nam": "splawn-segundo-od",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "jet",
+   "brand": "Jet City",
+   "name": "Amplification (Soldano)",
+   "short": "Jet City",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Ganho californiano direto ao ponto, em quatro níveis.",
+   "voices": [
+    {
+     "id": "ganho-2",
+     "label": "Ganho 2",
+     "nam": "jet-ganho-2",
+     "by": "Tim R"
+    },
+    {
+     "id": "ganho-4",
+     "label": "Ganho 4",
+     "nam": "jet-ganho-4",
+     "by": "Tim R"
+    },
+    {
+     "id": "ganho-5",
+     "label": "Ganho 5",
+     "nam": "jet-ganho-5",
+     "by": "Tim R"
+    },
+    {
+     "id": "ganho-6",
+     "label": "Ganho 6",
+     "nam": "jet-ganho-6",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "slo",
+   "brand": "Soldano",
+   "name": "SLO",
+   "short": "Soldano SLO-100",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "O lead que definiu o alto ganho dos anos 80 e 90.",
+   "voices": [
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "slo-crunch",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "slo-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "gh100",
+   "brand": "Laney",
+   "name": "GH100S",
+   "short": "Laney GH100S",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Peso inglês, com médio grosso para riffs lentos.",
+   "voices": [
+    {
+     "id": "baixo-crunch",
+     "label": "Baixo, crunch",
+     "nam": "gh100-baixo-crunch",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "baixo-no-limite",
+     "label": "Baixo, no limite",
+     "nam": "gh100-baixo-no-limite",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "alto-medio",
+     "label": "Alto, médio",
+     "nam": "gh100-alto-medio",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "alto-cheio",
+     "label": "Alto, cheio",
+     "nam": "gh100-alto-cheio",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "mk2b",
+   "brand": "Mesa/Boogie",
+   "name": "Mark IIB",
+   "short": "Mesa Mark IIB",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "A fase de transição californiana: limpo aberto, lead cremoso.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "mk2b-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "mk2b-crunch",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "mk2b-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "mk2c",
+   "brand": "Mesa/Boogie",
+   "name": "Mark IIC+",
+   "short": "Mesa Mark IIC+",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "O lead apertado do thrash clássico.",
+   "voices": [
+    {
+     "id": "drive-treinado",
+     "label": "Drive treinado",
+     "nam": "mk2c-drive-treinado",
+     "by": "GuitarML",
+     "knob": true
+    },
+    {
+     "id": "drive-8",
+     "label": "Drive 8",
+     "nam": "mk2c-drive-8",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "st22",
+   "brand": "Mesa/Boogie",
+   "name": "Studio .22",
+   "short": "Mesa Studio .22",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Combo californiano pequeno, bom em casa e no estúdio.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "st22-limpo",
+     "by": "GuitarML"
+    },
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "st22-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "minirec",
+   "brand": "Mesa/Boogie",
+   "name": "Mini Rectifier",
+   "short": "Mesa Mini Rectifier",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Grave largo e distorção densa dos anos 90 e 2000.",
+   "voices": [
+    {
+     "id": "ganho-alto",
+     "label": "Ganho alto",
+     "nam": "minirec-ganho-alto",
+     "by": "GuitarML"
+    }
+   ]
+  },
+  {
+   "id": "p5150",
+   "brand": "Peavey",
+   "name": "5150",
+   "short": "Peavey 5150",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "O block letter original: ganho sem fim.",
+   "voices": [
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "p5150-lead",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "p5152",
+   "brand": "Peavey",
+   "name": "5150 II",
+   "short": "Peavey 5150 II",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Limpo utilizável, crunch seco e lead feroz.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "p5152-limpo",
+     "by": "Tim R"
+    },
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "p5152-crunch",
+     "by": "Tim R"
+    },
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "p5152-lead",
+     "by": "Tim R"
+    }
+   ]
+  },
+  {
+   "id": "p6534",
+   "brand": "Peavey",
+   "name": "6534+",
+   "short": "Peavey 6534+",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "A receita do 6505+ com médios mais britânicos.",
+   "voices": [
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "p6534-lead",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "iii",
+   "brand": "EVH",
+   "name": "5150 III",
+   "short": "EVH 5150 III",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Canais azul e vermelho de um padrão do metal atual.",
+   "voices": [
+    {
+     "id": "azul",
+     "label": "Azul",
+     "nam": "iii-azul",
+     "by": "Helga B"
+    },
+    {
+     "id": "vermelho",
+     "label": "Vermelho",
+     "nam": "iii-vermelho",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "jsx",
+   "brand": "Peavey",
+   "name": "JSX",
+   "short": "Peavey JSX",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Lead suave para solos, com crunch bem definido.",
+   "voices": [
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "jsx-crunch",
+     "by": "Helga B"
+    },
+    {
+     "id": "ultra",
+     "label": "Ultra",
+     "nam": "jsx-ultra",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "xxx",
+   "brand": "Peavey",
+   "name": "XXX",
+   "short": "Peavey XXX",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Equalização extrema e muito grave.",
+   "voices": [
+    {
+     "id": "valvulas-kt77",
+     "label": "Válvulas KT77",
+     "nam": "xxx-valvulas-kt77",
+     "by": "Helga B"
+    }
+   ]
+  },
+  {
+   "id": "bug1990",
+   "brand": "Bugera",
+   "name": "1990",
+   "short": "Bugera 1990",
+   "group": "Alto ganho",
+   "cab": "marshall",
+   "about": "Britânico dos anos 90 em versão acessível.",
+   "voices": [
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "bug1990-lead",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "bug333",
+   "brand": "Bugera",
+   "name": "333",
+   "short": "Bugera 333",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Três canais com o ataque dos amps americanos de metal.",
+   "voices": [
+    {
+     "id": "limpo",
+     "label": "Limpo",
+     "nam": "bug333-limpo",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "bug333-crunch",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "bug333-lead",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "bug6262",
+   "brand": "Bugera",
+   "name": "6262",
+   "short": "Bugera 6262",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Ganho cheio e médio firme, no estilo do 5150 II.",
+   "voices": [
+    {
+     "id": "crunch",
+     "label": "Crunch",
+     "nam": "bug6262-crunch",
+     "by": "Phillipe P"
+    },
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "bug6262-lead",
+     "by": "Phillipe P"
+    }
+   ]
+  },
+  {
+   "id": "yerasov",
+   "brand": "Yerasov",
+   "name": "Meshuggah",
+   "short": "Yerasov Meshuggah",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Russo, seco e preciso para riffs sincopados.",
+   "voices": [
+    {
+     "id": "lead",
+     "label": "Lead",
+     "nam": "yerasov-lead",
+     "by": "Roman A"
+    }
+   ]
+  },
+  {
+   "id": "drift",
+   "brand": "Driftwood",
+   "name": "Purple Nightmare",
+   "short": "Driftwood Purple Nightmare",
+   "group": "Alto ganho",
+   "cab": "mesa",
+   "about": "Boutique alemão de alto ganho, denso e polido.",
+   "voices": [
+    {
+     "id": "ganho-baixo",
+     "label": "Ganho baixo",
+     "nam": "drift-ganho-baixo",
+     "by": "Tudor N"
+    }
+   ]
+  }
+ ],
+ "extra": {
+  "ts808": [
+   {
+    "id": "so-boost",
+    "label": "Só boost",
+    "nam": "ts808-so-boost",
+    "by": "Tudor N"
+   },
+   {
+    "id": "boost-aberto",
+    "label": "Boost aberto",
+    "nam": "ts808-boost-aberto",
+    "by": "Tudor N"
+   }
+  ],
+  "klon": [
+   {
+    "id": "ganho-maximo",
+    "label": "Ganho máximo",
+    "nam": "klon-ganho-maximo",
+    "by": "Keith B"
+   },
+   {
+    "id": "com-bb-limpo",
+    "label": "Com BB, limpo",
+    "nam": "klon-com-bb-limpo",
+    "by": "Keith B"
+   },
+   {
+    "id": "com-bb-cheio",
+    "label": "Com BB, cheio",
+    "nam": "klon-com-bb-cheio",
+    "by": "Keith B"
+   }
+  ],
+  "ds1": [
+   {
+    "id": "ganho-maximo",
+    "label": "Ganho máximo",
+    "nam": "ds1-ganho-maximo",
+    "by": "Keith B"
+   }
+  ],
+  "hm2b": [
+   {
+    "id": "graves-e-agudos-10",
+    "label": "Graves e agudos 10",
+    "nam": "hm2b-graves-e-agudos-10",
+    "by": "Peter N"
+   },
+   {
+    "id": "agudo-8",
+    "label": "Agudo 8",
+    "nam": "hm2b-agudo-8",
+    "by": "Peter N"
+   },
+   {
+    "id": "agudo-4",
+    "label": "Agudo 4",
+    "nam": "hm2b-agudo-4",
+    "by": "Peter N"
+   },
+   {
+    "id": "tudo-no-maximo",
+    "label": "Tudo no máximo",
+    "nam": "hm2b-tudo-no-maximo",
+    "by": "Jason Z"
+   }
+  ],
+  "rat": [
+   {
+    "id": "captura-ganho-alto",
+    "label": "Captura, ganho alto",
+    "nam": "rat-captura-ganho-alto",
+    "by": "GuitarML"
+   },
+   {
+    "id": "captura-leve",
+    "label": "Captura leve",
+    "nam": "rat-captura-leve",
+    "by": "GuitarML"
+   }
+  ],
+  "muff": [
+   {
+    "id": "captura-little-big-muff",
+    "label": "Captura, Little Big Muff",
+    "nam": "muff-captura-little-big-muff",
+    "by": "GuitarML"
+   }
+  ],
+  "mt2": [
+   {
+    "id": "captura-ganho-alto",
+    "label": "Captura, ganho alto",
+    "nam": "mt2-captura-ganho-alto",
+    "by": "GuitarML"
+   }
+  ],
+  "ac15": [
+   {
+    "id": "regulagem-2",
+    "label": "Regulagem 2",
+    "nam": "ac15-regulagem-2",
+    "by": "Phillipe P"
+   },
+   {
+    "id": "regulagem-3",
+    "label": "Regulagem 3",
+    "nam": "ac15-regulagem-3",
+    "by": "Phillipe P"
+   },
+   {
+    "id": "regulagem-4",
+    "label": "Regulagem 4",
+    "nam": "ac15-regulagem-4",
+    "by": "Phillipe P"
+   }
+  ],
+  "p6505": [
+   {
+    "id": "vermelho-rock",
+    "label": "Vermelho, rock",
+    "nam": "p6505-vermelho-rock",
+    "by": "Helga B"
+   }
+  ]
+ }
+}

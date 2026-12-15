@@ -1,8 +1,9 @@
 import { AMP_PARAMS, AMPS, CAB_PARAMS, CABS, PEDALS, RIFFS, ROUTINGS, ampDef, cabDef, pedalDef, type Param, type Routing } from './catalog';
 
 export type Knobs = Record<string, number>;
-export interface Pedal { uid: string; id: string; on: boolean; p: Knobs }
-export interface Amp { id: string; voice: string; p: Knobs }
+/** `voice` picks the capture or setting; for id 'custom' it is the person's own capture (library.ts) and `file` its name. */
+export interface Pedal { uid: string; id: string; on: boolean; voice: string; file?: string; p: Knobs }
+export interface Amp { id: string; voice: string; file?: string; p: Knobs }
 export interface Cab { id: string; ir: string; p: Knobs }
 export type AmpSlot = 'ampA' | 'ampB';
 export type CabSlot = 'cabA' | 'cabB';
@@ -58,8 +59,8 @@ let seq = 0;
 const uid = () => `p${Date.now().toString(36)}${(seq++).toString(36)}`;
 const fill = (params: Param[], over: Knobs = {}): Knobs => Object.fromEntries(params.map((p) => [p.id, over[p.id] ?? p.def]));
 
-export const mkPedal = (id: string, p?: Knobs, on = true): Pedal => ({ uid: uid(), id, on, p: fill(pedalDef(id).params, p) });
-export const mkAmp = (id: string, voice?: string, p?: Knobs): Amp => ({ id, voice: voice ?? ampDef(id).voices[0].id, p: fill(AMP_PARAMS, p) });
+export const mkPedal = (id: string, p?: Knobs, on = true): Pedal => ({ uid: uid(), id, on, voice: pedalDef(id).voices[0]?.id ?? '', p: fill(pedalDef(id).params, p) });
+export const mkAmp = (id: string, voice?: string, p?: Knobs): Amp => ({ id, voice: voice ?? ampDef(id).voices[0]?.id ?? '', p: fill(AMP_PARAMS, p) });
 export const mkCab = (id: string, ir?: string, p?: Knobs): Cab => ({ id, ir: ir ?? cabDef(id).irs[0].id, p: fill(CAB_PARAMS, p) });
 
 type Sketch = Partial<Omit<Rig, keyof Lines | 'split'>> & Pick<Rig, 'name' | 'ampA' | 'cabA'> & { routing?: Routing; pre?: Pedal[]; post?: Pedal[] };
@@ -68,35 +69,35 @@ const rig = ({ routing = 'loop', pre = [], post = [], ...r }: Sketch): Rig => ({
 });
 
 export const PRESETS: { name: string; style: string; about: string; make: () => Rig }[] = [
-  { name: 'Rock de arena', style: 'Rock', about: 'Yellow OD empurrando o Brit 800, com eco no loop', make: () => rig({ name: 'Rock de arena', riff: 'hotrod',
+  { name: 'Rock de arena', style: 'Rock', about: 'SD-1 empurrando o JCM800, com eco no loop', make: () => rig({ name: 'Rock de arena', riff: 'hotrod',
     pre: [mkPedal('cs3', {}, false), mkPedal('sd1', { drive: 3.5, level: 7 }), mkPedal('p90', { speed: 2 }, false)],
     post: [mkPedal('cc', { mix: 2.5, regen: 3, delay: 6.5 }), mkPedal('rv2', { level: 2.5, mode: 6 })],
     ampA: mkAmp('jcm800'), cabA: mkCab('marshall') }) },
   { name: 'Limpo anos 80', style: 'Limpo', about: 'Compressor, chorus e muito brilho', make: () => rig({ name: 'Limpo anos 80', riff: 'smooth',
     pre: [mkPedal('dyna'), mkPedal('ce2', { rate: 2.5, depth: 5.5 })], post: [mkPedal('dd3', { level: 3 }), mkPedal('rv2', { level: 3.5, mode: 6 })],
     ampA: mkAmp('jc120'), cabA: mkCab('twin') }) },
-  { name: 'Blues de bar', style: 'Blues', about: 'Green OD em um Lux com reverb de mola', make: () => rig({ name: 'Blues de bar', riff: 'mayer', routing: 'serie',
+  { name: 'Blues de bar', style: 'Blues', about: 'Tube Screamer em um Deluxe Reverb com reverb de mola', make: () => rig({ name: 'Blues de bar', riff: 'mayer', routing: 'serie',
     pre: [mkPedal('ts808', { drive: 4, level: 6 })], post: [mkPedal('tr2', { depth: 4 }, false), mkPedal('rv2', { level: 2.5, mode: 9 })],
     ampA: mkAmp('deluxe', undefined, { gain: 6 }), cabA: mkCab('princeton') }) },
-  { name: 'Psicodelia 1968', style: 'Fuzz', about: 'Round Fuzz e phaser em um Black Twin, com wah à espera', make: () => rig({ name: 'Psicodelia 1968', riff: 'cream', routing: 'serie',
+  { name: 'Psicodelia 1968', style: 'Fuzz', about: 'Fuzz Face e phaser em um Twin Reverb, com wah à espera', make: () => rig({ name: 'Psicodelia 1968', riff: 'cream', routing: 'serie',
     pre: [mkPedal('wah2', { pos: 6 }, false), mkPedal('ff'), mkPedal('p90')], post: [mkPedal('cc', { mix: 4, delay: 5 })],
     ampA: mkAmp('twin'), cabA: mkCab('twin') }) },
-  { name: 'Sino britânico', style: 'Crunch', about: 'Gold OD em um Chime 15', make: () => rig({ name: 'Sino britânico', riff: 'brit',
+  { name: 'Sino britânico', style: 'Crunch', about: 'Klon Centaur em um AC15', make: () => rig({ name: 'Sino britânico', riff: 'brit',
     pre: [mkPedal('klon')], post: [mkPedal('tr2', { rate: 4, depth: 4 }), mkPedal('rv2', { level: 2.5, mode: 9 })],
     ampA: mkAmp('ac15'), cabA: mkCab('ac30cab') }) },
-  { name: 'Garagem 1991', style: 'Grunge', about: 'Orange DS e chorus, sem cerimônia', make: () => rig({ name: 'Garagem 1991', riff: 'progression', routing: 'serie',
+  { name: 'Garagem 1991', style: 'Grunge', about: 'DS-1 e chorus, sem cerimônia', make: () => rig({ name: 'Garagem 1991', riff: 'progression', routing: 'serie',
     pre: [mkPedal('ds1', { dist: 5, tone: 4.5 }), mkPedal('ce2', { depth: 5 })], post: [mkPedal('rv2', { level: 1.5, mode: 1 })],
     ampA: mkAmp('twin', 'n'), cabA: mkCab('marshall', 'q') }) },
-  { name: 'Shoegaze', style: 'Ambiente', about: 'Wall Fuzz em dois amps, eco e hall', make: () => rig({ name: 'Shoegaze', riff: 'celestial', routing: 'estereo',
+  { name: 'Shoegaze', style: 'Ambiente', about: 'Big Muff em dois amps, eco e hall', make: () => rig({ name: 'Shoegaze', riff: 'celestial', routing: 'estereo',
     pre: [mkPedal('muff', { tone: 4.5 })], post: [mkPedal('ce2', { rate: 1.5, depth: 6 }), mkPedal('dd3', { level: 5, fback: 5, time: 4 }), mkPedal('rv2', { level: 6, time: 8, mode: 4 })],
     ampA: mkAmp('ac15', undefined, { master: 6.5 }), cabA: mkCab('ac30cab'), ampB: mkAmp('jc120', undefined, { master: 2.2 }), cabB: mkCab('twin') }) },
   { name: 'Lead wet/dry', style: 'Solo', about: 'Solo seco de um lado, efeitos do outro', make: () => rig({ name: 'Lead wet/dry', riff: 'lead', routing: 'wetdry', gate: 2,
     pre: [mkPedal('ts808', { drive: 5 })], post: [mkPedal('ce2', { rate: 1.5 }), mkPedal('dd3', { level: 5, fback: 5, time: 4 }), mkPedal('rv2', { level: 4, mode: 6 })],
     ampA: mkAmp('mark4'), cabA: mkCab('mesa', undefined, { level: 6.5 }), cabB: mkCab('marshall', undefined, { level: 3.5 }) }) },
-  { name: 'Metal moderno', style: 'Metal', about: 'Green OD apertando o Block 65', make: () => rig({ name: 'Metal moderno', riff: 'metalcore', gate: 5,
+  { name: 'Metal moderno', style: 'Metal', about: 'Tube Screamer apertando o 6505+', make: () => rig({ name: 'Metal moderno', riff: 'metalcore', gate: 5,
     pre: [mkPedal('ts808', { drive: 1, tone: 6, level: 7 })], post: [mkPedal('rv2', { level: 1, mode: 1 }, false)],
     ampA: mkAmp('p6505', 'r', { gain: 4 }), cabA: mkCab('mesa') }) },
-  { name: 'Motosserra sueca', style: 'Death', about: 'Chainsaw no talo', make: () => rig({ name: 'Motosserra sueca', riff: 'decapitated', gate: 5,
+  { name: 'Motosserra sueca', style: 'Death', about: 'HM-2 no talo', make: () => rig({ name: 'Motosserra sueca', riff: 'decapitated', gate: 5,
     pre: [mkPedal('hm2b')], ampA: mkAmp('p6505', 'g', { gain: 3 }), cabA: mkCab('marshall') }) },
 ];
 
@@ -106,20 +107,24 @@ export function sanitize(raw: unknown): Rig | null {
   const r = raw as Record<string, any>;
   const num = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.min(10, Math.max(0, v)) : d);
   const knobs = (params: Param[], p: any): Knobs => Object.fromEntries(params.map((q) => [q.id, num(p?.[q.id], q.def)]));
+  /** A voice the catalog knows, or the hash of an imported capture. */
+  const voice = (x: any, all: { id: string }[]): { voice: string; file?: string } =>
+    x.id === 'custom' ? { voice: x.voice, file: typeof x.file === 'string' ? x.file.slice(0, 60) : undefined } : { voice: all.some((v) => v.id === x.voice) ? x.voice : all[0].id };
+  const known = (x: any, all: { id: string }[]) => all.some((d) => d.id === x?.id) && (x.id !== 'custom' || /^[0-9a-f]{12}$/.test(x.voice));
   let room = MAX_PEDALS;
   const seen = new Set<string>();
   const items = (a: any): Item[] => (Array.isArray(a) ? a : []).flatMap((x): Item[] => {
     if (isSlot(x)) { if (seen.has(x)) return []; seen.add(x); return [x]; }
-    if (!PEDALS.some((d) => d.id === x?.id) || room-- <= 0) return [];
-    return [{ uid: uid(), id: x.id, on: x.on !== false, p: knobs(pedalDef(x.id).params, x.p) }];
+    if (!known(x, PEDALS) || room-- <= 0) return [];
+    return [{ uid: uid(), id: x.id, on: x.on !== false, ...voice(x, pedalDef(x.id).voices), p: knobs(pedalDef(x.id).params, x.p) }];
   });
   const pre = items(r.pre), a = items(r.a), b = items(r.b), post = items(r.post);
   // rigs saved before the chain was free name a routing and list only pedals
   const lines = ROUTINGS.some((x) => x.id === r.routing) ? lay(r.routing, pre as Pedal[], post as Pedal[])
     : r.split ? { split: true, pre, a, b, post } : { split: false, pre: [...pre, ...a, ...b, ...post], a: [], b: [], post: [] };
   const amp = (a: any, d: string): Amp => {
-    const def = AMPS.find((x) => x.id === a?.id && x.id !== 'custom') ?? ampDef(d);
-    return { id: def.id, voice: def.voices.some((v) => v.id === a?.voice) ? a.voice : def.voices[0].id, p: knobs(AMP_PARAMS, a?.p) };
+    const ok = known(a, AMPS), def = ampDef(ok ? a.id : d);
+    return { id: def.id, ...voice(ok ? a : { id: d }, def.voices), p: knobs(AMP_PARAMS, a?.p) };
   };
   const cab = (c: any, d: string): Cab => {
     const def = CABS.find((x) => x.id === c?.id && x.id !== 'custom') ?? cabDef(d);

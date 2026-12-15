@@ -1,21 +1,26 @@
-import { LiveInput, NamEngine } from 'neural-amp-modeler-wasm';
+import { LiveInput } from 'neural-amp-modeler-wasm';
 import { AMPS, PEDALS, asset } from '../catalog';
-import { isSlot, itemsOf, mkAmp, mkPedal, pedalsOf, type Item, type Rig, type Slot } from '../state';
+import { isSlot, itemsOf, pedalsOf, type Item, type Pedal, type Rig, type Slot } from '../state';
 import { toWav } from './wav';
+import { mineOf } from '../library';
+import { TRIM } from './trim';
+import { attach, runCapture, type Nam } from './nam';
 import { db, makeAmp, makeCab, makePedal, type Unit } from './units';
 
 export type Status = 'idle' | 'loading' | 'ready' | 'error';
 
+/** Names one setting of one model; an imported capture changes name when it arrives or leaves. */
+const variant = (x: { id: string; voice: string }) => `${x.id}:${x.voice}:${x.id === 'custom' && mineOf(x.voice) ? 1 : 0}`;
 /** A pedal keeps its uid when its model is swapped, so the sound unit is keyed by both. */
-const pk = (p: { uid: string; id: string }) => `${p.uid}:${p.id}`;
+const pk = (p: Pedal) => `${p.uid}:${variant(p)}`;
 /** Sound-unit key of each amp and cab in the chain. */
 type Keys = Partial<Record<Slot, string>>;
 
 /** How to build every unit the rig needs. */
-function makers(nam: NamEngine, r: Rig, k: Keys) {
+function makers(nam: Nam, r: Rig, k: Keys) {
   const need = new Map<string, () => Promise<Unit>>(), c = nam.context;
   pedalsOf(r).forEach((p) => need.set(pk(p), () => makePedal(nam, p)));
-  for (const s of ['ampA', 'ampB'] as const) if (k[s]) need.set(k[s], () => makeAmp(nam, r[s], s));
+  for (const s of ['ampA', 'ampB'] as const) if (k[s]) need.set(k[s], () => makeAmp(nam, r[s]));
   for (const s of ['cabA', 'cabB'] as const) if (k[s]) need.set(k[s], () => makeCab(c, r[s], s));
   return need;
 }
@@ -68,7 +73,7 @@ export class Engine {
   private probeId = '';
   readonly tuner = new AnalyserNode(this.ctx, { fftSize: 4096 });
   private gate!: AudioWorkletNode;
-  private nam!: NamEngine;
+  private nam = attach(this.ctx);
   private units = new Map<string, Unit>();
   private wires: AudioNode[] = [];
   private rig!: Rig;
@@ -97,11 +102,7 @@ export class Engine {
 
   private async boot() {
     try {
-      const [nam] = await Promise.all([
-        NamEngine.attach(this.ctx, { assetBaseUrl: new URL(asset('engine/'), location.href) }),
-        this.ctx.audioWorklet.addModule(asset('engine/gate.js')),
-      ]);
-      this.nam = nam;
+      await this.ctx.audioWorklet.addModule(asset('engine/gate.js'));
       this.gate = makeGate(this.ctx);
       this.source.connect(this.gate);
     } catch (e) { this.onStatus('error', String(e)); throw e; }
@@ -116,13 +117,15 @@ export class Engine {
     this.onStatus('loading');
     this.queue = this.queue.then(() => (shape === this.shape ? this.rebuild() : undefined)).catch((e) => { console.error(e); this.onStatus('error', String(e?.message ?? e)); });
   }
-  /** A custom .nam or IR was replaced: reload it. */
+  /** A custom IR was replaced: reload it. */
   refreshCustom() { this.customRev++; this.sync(this.rig); }
+  /** The person's captures changed: units that were waiting for one can load it now. */
+  refreshLibrary() { if (this.rig) this.sync(this.rig); }
 
   private keys(r: Rig): Keys {
     return Object.fromEntries(itemsOf(r).filter(isSlot).map((s) => {
-      const x = r[s], variant = 'voice' in x ? x.voice : x.ir;
-      return [s, `${s}:${x.id}:${variant}:${x.id === 'custom' ? this.customRev : 0}`];
+      const x = r[s];
+      return [s, 'voice' in x ? `${s}:${variant(x)}` : `${s}:${x.id}:${x.ir}:${x.id === 'custom' ? this.customRev : 0}`];
     }));
   }
   /** Everything that needs new wiring when it changes. */
@@ -236,10 +239,8 @@ export class Engine {
     if (!src) throw new Error('nenhum áudio carregado');
     const sr = 48000, lead = 1, tail = 8, total = lead + src.duration + tail; // the lead lets knobs and filters settle
     const c = new OfflineAudioContext(2, Math.ceil(total * sr), sr), units = new Map<string, Unit>();
-    const [nam] = await Promise.all([
-      NamEngine.attach(c, { assetBaseUrl: new URL(asset('engine/'), location.href) }),
-      c.audioWorklet.addModule(asset('engine/gate.js')),
-    ]);
+    const nam = attach(c);
+    await c.audioWorklet.addModule(asset('engine/gate.js'));
     let timer = 0;
     try {
       for (const [key, make] of makers(nam, r, k)) units.set(key, await make());
@@ -274,19 +275,23 @@ export class Engine {
     return toWav([0, 1].map((ch) => { const d = new Float32Array(n); let at = 0; for (const b of blocks) { d.set(b[ch], at); at += b[ch].length; } return d; }), this.ctx.sampleRate, false);
   }
 
-  /** Offline RMS of a unit fed with a riff; used to fill trim.ts during development. */
-  async calibrate(riff = 'brit') {
-    const src = await this.loadRiff(riff), out: Record<string, Record<string, number>> = { pedal: {}, amp: {} };
-    const measure = async (make: (n: NamEngine) => Promise<Unit>, set: (u: Unit) => void) => {
-      const c = new OfflineAudioContext(1, 48000 * 8, 48000), n = await NamEngine.attach(c, { assetBaseUrl: new URL(asset('engine/'), location.href) });
-      const u = await make(n); set(u);
-      const s = new AudioBufferSourceNode(c, { buffer: src, loop: true }); s.connect(u.input); u.output.connect(c.destination); s.start();
-      const d = (await c.startRendering()).getChannelData(0).subarray(48000 * 2);
-      let e = 0, pk = 0; for (const x of d) { e += x * x; pk = Math.max(pk, Math.abs(x)); }
-      return [+(10 * Math.log10(e / d.length)).toFixed(1), +(20 * Math.log10(pk)).toFixed(1)] as unknown as number;
-    };
-    for (const p of PEDALS) { const x = mkPedal(p.id); out.pedal[p.id] = await measure((n) => makePedal(n, x), (u) => u.set(x.p, true)); }
-    for (const a of AMPS) if (a.id !== 'custom') for (const v of a.voices) { const x = mkAmp(a.id, v.id); out.amp[v.nam] = await measure((n) => makeAmp(n, x, 'ampA'), (u) => u.set(x.p)); }
-    return out;
+  /** How far a capture is from the loudness a unit aims for, in dB, with a riff through it. */
+  async measure(json: string, target: number) {
+    const sr = 48000, riff = (await this.loadRiff('brit')).getChannelData(0), y = (await runCapture(json, Float32Array.from({ length: sr * 5 }, (_, i) => riff[i % riff.length]))).subarray(sr / 2);
+    let e = 0;
+    for (const v of y) e += v * v;
+    const loud = 10 * Math.log10(e / y.length + 1e-14);
+    if (!Number.isFinite(loud) || loud < -90) throw new Error('A captura não produziu som.');
+    return +Math.max(-40, Math.min(40, target - loud)).toFixed(1);
+  }
+
+  /** Measures every bundled capture without a hand-set level in trim.ts, to fill levels.json during development. */
+  async calibrate() {
+    const trims: Record<string, number> = {}, bad: string[] = [];
+    const jobs = [...PEDALS.flatMap((p) => p.voices.map((v, i) => [i || !(p.id in TRIM.pedal) ? v.nam : '', p.kind === 'Dinâmica' ? LEVEL.comp : LEVEL.pedal] as const)), ...AMPS.flatMap((a) => a.voices.map((v) => [v.nam in TRIM.amp ? '' : v.nam, LEVEL.amp] as const))].filter(([n]) => n);
+    for (const [n, target] of jobs) try { trims[n] = await this.measure(await (await fetch(asset(`nam/${n}.nam`))).text(), target); } catch (e) { bad.push(`${n}: ${e}`); }
+    return { trims, bad };
   }
 }
+/** Loudness each kind of unit aims for, in dB RMS, with the “Brit” riff. */
+export const LEVEL = { pedal: -20, comp: -24, amp: -18 };

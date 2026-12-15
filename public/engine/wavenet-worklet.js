@@ -1,4 +1,6 @@
 // Runs one NAM A1 WaveNet in its own wasm instance (source: wasm/wavenet.ts).
+// Browsers give out a limited number of wasm memories and are slow to take them back, so instances are reused.
+const spare = [];
 class WaveNet extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
@@ -8,8 +10,8 @@ class WaveNet extends AudioWorkletProcessor {
   }
   constructor({ processorOptions: { module, config, weights, gain } }) {
     super();
-    const abort = () => { throw new Error('wavenet abort'); };
-    const x = (this.x = new WebAssembly.Instance(module, { env: { abort } }).exports);
+    const x = (this.x = spare.pop() ?? new WebAssembly.Instance(module).exports);
+    x.reset();
     const w = x.alloc(weights.length * 4);
     new Float32Array(x.memory.buffer, w, weights.length).set(weights);
     x.begin(w, config[0].activation === 'ReLU');
@@ -26,7 +28,7 @@ class WaveNet extends AudioWorkletProcessor {
     this.px = this.py = 0; // DC blocker, about 5 Hz
     this.run = true;
     for (let i = 0; i < 40; i++) { this.buf.fill(0); x.process(this.io, 128); } // settle the history
-    this.port.onmessage = () => { this.run = false; };
+    this.port.onmessage = () => { if (this.run) spare.push(x); this.run = false; };
   }
   process([input], [output], { inputGain, active }) {
     if (!this.run) return false;
