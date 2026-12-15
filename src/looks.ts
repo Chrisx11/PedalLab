@@ -1,20 +1,14 @@
-import { PEDAL_ART } from './art';
 import { AMPS, AMP_KINDS, CABS, CAB_KINDS, KINDS, PEDALS } from './catalog';
 import data from './captures.json';
 import type { Mine } from './library';
 
-/** Module families, as printed on the tiles of the chain. */
+/** Module families. */
 export type Tag = 'CMP' | 'WAH' | 'DRV' | 'DST' | 'MOD' | 'DLY' | 'RVB' | 'NR' | 'AMP' | 'CAB';
-export const TAG_COLOR: Record<Tag, string> = {
-  CMP: '#4b8df0', WAH: '#e8b23a', DRV: '#35b274', DST: '#dd4b42', MOD: '#22a3b8', DLY: '#c64b92', RVB: '#e58a35', NR: '#aab0bb', AMP: '#9b7a52', CAB: '#6d7486',
-};
 
 /** How a model is called on screen and which family it belongs to. Its drawing lives in src/art, under the same id. */
-export interface Look { id: string; name: string; what: string; tag: Tag; /** Outline of its tile in the chain. */ shape?: 'tall' | 'wide' | 'round' | 'wedge' | 'slab' }
+export interface Look { id: string; name: string; what: string; tag: Tag; }
 type Row = Record<string, [name: string, what: string, tag: Tag]>;
-const SLAB = ['cs3', 'sd1', 'bd2', 'ds1', 'mt2', 'hm2b', 'ce2', 'tr2', 'dd3', 'rv2', 'os2', 'ts808', 'ts9'];
-const shape = (id: string): Look['shape'] => (id === 'wah2' ? 'wedge' : id === 'ff' ? 'round' : SLAB.includes(id) ? 'slab' : (PEDAL_ART[id]?.w ?? 0) > 80 ? 'wide' : 'tall');
-const looks = (rows: Row, pedals = false): Record<string, Look> => Object.fromEntries(Object.entries(rows).map(([id, [name, what, tag]]) => [id, { id, name, what, tag, ...(pedals && { shape: shape(id) }) }]));
+const looks = (rows: Row): Record<string, Look> => Object.fromEntries(Object.entries(rows).map(([id, [name, what, tag]]) => [id, { id, name, what, tag }]));
 
 const PEDAL = looks({
   wah2: ['Vox King Wah', 'Wah', 'WAH'],
@@ -38,7 +32,7 @@ const PEDAL = looks({
   rv2: ['Boss RV-2', 'Reverb', 'RVB'],
   ...Object.fromEntries(data.pedals.map((p) => [p.id, [p.short, p.what, p.kind === 'Dinâmica' ? 'CMP' : p.kind === 'Drive' ? 'DRV' : 'DST'] as Row[string]])),
   custom: ['Captura', 'Sua captura', 'DRV'],
-}, true);
+});
 const AMP = looks({
   deluxe: ['Fender Deluxe Reverb', 'Amp limpo', 'AMP'],
   twin: ['Fender Twin Reverb', 'Amp limpo', 'AMP'],
@@ -51,7 +45,7 @@ const AMP = looks({
   custom: ['Captura', 'Sua captura', 'AMP'],
 });
 const CAB = looks(Object.fromEntries(CABS.map((c) => [c.id, [c.short, c.what, 'CAB'] as Row[string]])));
-export const GATE_LOOK: Look = { id: 'gate', name: 'Gate', what: 'Redutor de ruído', tag: 'NR', shape: 'tall' };
+export const GATE_LOOK: Look = { id: 'gate', name: 'Gate', what: 'Redutor de ruído', tag: 'NR' };
 
 /** `name`: what the person called their own capture. */
 export const pedalLook = (id: string, name?: string): Look => (name ? { ...PEDAL[id], name } : PEDAL[id]);

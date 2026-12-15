@@ -1,30 +1,13 @@
-import { useEffect, useRef, type CSSProperties, type PointerEvent as RPointer, type ReactNode } from 'react';
+import { useEffect, useRef, type PointerEvent as RPointer } from 'react';
 import { ROUTINGS, show, type Routing } from '../catalog';
-import { useMine } from '../library';
-import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, TAG_COLOR, mineModels, pedalLook, type Look, type Model, type Tag } from '../looks';
+import { useMine, type Mine } from '../library';
+import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, mineModels, pedalLook, type Look, type Model } from '../looks';
 import { arrange, idOf, isSlot, layoutOf, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from '../state';
 import type { Engine } from '../audio/engine';
 import { GATE, type Actions } from './Editor';
+import { Mini } from './Face';
 import { Icon } from './Icon';
 import { Meter } from './Meter';
-
-/** One drawing per family, all on the same 32 × 32 grid and with the same line. */
-const GLYPH: Record<Tag, ReactNode> = {
-  CMP: <path d="M4 25L14 14Q17 11 28 10M14 4v5M14 25v-6" />,
-  WAH: <path d="M3 25Q10 25 13 13t3-7 3 7 10 12" />,
-  DRV: <path d="M3 16Q6 7 9 7h3q2 0 4 9t4 9h3q3 0 6-9" />,
-  DST: <path d="M3 16V7h8v18h8V7h8v9" />,
-  MOD: <path d="M3 13q3.250-9 6.500 0t6.500 0 6.500 0 6.500 0M3 21q3.250-9 6.500 0t6.500 0 6.500 0 6.500 0" />,
-  DLY: <path d="M5 5v22M12 9v14M19 12v8M26 14.500v3" />,
-  RVB: <path d="M6 16v.1M12 11q4 5 0 10M18 7.500q6.500 8.500 0 17M24 4q9 12 0 24" />,
-  NR: <path d="M3 16h6l2-9 3 18 2-9h3M22 9v14M27 9v14" />,
-  AMP: <path d="M4 6h24v20H4zM4 13h24M9 9.500h.1M14 9.500h.1M19 9.500h.1M10 19.500h12" />,
-  CAB: <><path d="M4 4h24v24H4z" /><circle cx="16" cy="16" r="8" /><circle cx="16" cy="16" r="2.500" /></>,
-};
-
-export function Tile({ tag, off, shape }: { tag: Tag; off?: boolean; shape?: Look['shape'] }) {
-  return <span className={`tile ${tag.toLowerCase()}${shape ? ` s-${shape}` : ''}${off ? ' off' : ''}`} style={{ '--c': TAG_COLOR[tag] } as CSSProperties}><svg viewBox="0 0 32 32" aria-hidden>{GLYPH[tag]}</svg><b>{tag}</b></span>;
-}
 
 const ICON: Record<Routing, string> = {
   serie: 'M2 10h56M14 6v8M22 6v8M30 6v8', loop: 'M2 10h26M14 6v8M28 10V3h18v7M37 0v6M46 10h12',
@@ -43,6 +26,13 @@ function Options({ models, now, name, more }: { models: Model[]; now: string; na
 }
 const nowOf = (x: { id: string; voice: string }) => (x.id === 'custom' ? `custom:${x.voice}` : x.id);
 
+/** How a module of the chain looks, with the person's own name for an imported capture. */
+export const lookOf = (x: Item, rig: Rig, mine: Mine[]): Look => {
+  if (x === 'cabA' || x === 'cabB') return cabLook(rig[x].id);
+  const m = isSlot(x) ? rig[x] : x, name = m.id === 'custom' ? mine.find((c) => c.id === m.voice)?.name ?? m.file : undefined;
+  return (isSlot(x) ? ampLook : pedalLook)(m.id, name);
+};
+
 export interface Drag { uid: string; x: number; y: number; zone: Zone; index: number }
 
 export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab, add, openMine, openIr }: {
@@ -54,10 +44,10 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
   useEffect(() => { scroller.current?.querySelector('.cell.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel, rig.split]);
 
   const pedal = (p: Pedal) => {
-    const look = pedalLook(p.id, p.id === 'custom' ? mine.find((m) => m.id === p.voice)?.name ?? p.file : undefined);
+    const look = lookOf(p, rig, mine);
     return <>
       <button className="pill" aria-pressed={p.on} onClick={() => act.toggle(p.uid)} aria-label={`${p.on ? 'Desligar' : 'Ligar'} ${look.name}`}>{p.on ? 'ON' : 'OFF'}</button>
-      <button className="grab" onPointerDown={(e) => grab(e, p.uid)} onClick={(e) => { if (e.detail === 0) setSel(p.uid); }} aria-label={`Editar ${look.name}`}><Tile tag={look.tag} shape={look.shape} off={!p.on} /></button>
+      <button className="grab" onPointerDown={(e) => grab(e, p.uid)} onClick={(e) => { if (e.detail === 0) setSel(p.uid); }} aria-label={`Editar ${look.name}`}><Mini look={look} off={!p.on} /></button>
       <select id={`m-${p.uid}`} value={nowOf(p)} onChange={(e) => { setSel(p.uid); if (e.target.value === IMPORT) openMine(p.uid); else act.swap(p.uid, e.target.value); }} aria-label="Modelo do pedal">
         <Options models={[...PEDAL_MODELS, ...mineModels(mine, 'pedal')]} now={nowOf(p)} name={p.file} more={CAPTURE} />
       </select>
@@ -68,7 +58,7 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
     const pick = (id: string) => { setSel(slot); if (id === IMPORT) openMine(slot); else if (id === 'custom') openIr(slot as CabSlot); else act.model(slot, id); };
     return <>
       <span className="pill fixed">{amp ? 'AMP' : 'CAB'} {letter}</span>
-      <button className="grab" onPointerDown={(e) => grab(e, slot)} onClick={(e) => { if (e.detail === 0) setSel(slot); }} aria-label={`Editar ${kind} ${letter}`}><Tile tag={amp ? 'AMP' : 'CAB'} /></button>
+      <button className="grab" onPointerDown={(e) => grab(e, slot)} onClick={(e) => { if (e.detail === 0) setSel(slot); }} aria-label={`Editar ${kind} ${letter}`}><Mini look={lookOf(slot, rig, mine)} /></button>
       <select id={`m-${slot}`} value={now} onChange={(e) => pick(e.target.value)} aria-label={`Modelo do ${kind} ${letter}`}>
         {amp ? <Options models={[...AMP_MODELS, ...mineModels(mine, 'amp')]} now={now} name={rig[slot].file} more={CAPTURE} /> : <Options models={CAB_MODELS} now={now} more="Abrir IR…" />}
       </select>
@@ -111,7 +101,7 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
         <div className="cell end"><i className="jack" /><small>{live ? 'Ao vivo' : 'Guitarra'}</small></div>
         <div className={`cell${sel === 'gate' ? ' sel' : ''}`}>
           <button className="pill" aria-pressed={on} onClick={() => act.gate()} aria-label={on ? 'Desligar Gate' : 'Ligar Gate'}>{on ? 'ON' : 'OFF'}</button>
-          <button className="grab" onClick={() => setSel('gate')} aria-label="Editar Gate"><Tile tag="NR" off={!on} /></button>
+          <button className="grab" onClick={() => setSel('gate')} aria-label="Editar Gate"><Mini look={GATE_LOOK} off={!on} /></button>
           <span className="model">{on ? show(GATE, rig.gate) : GATE_LOOK.name}</span>
         </div>
         {zone('pre')}

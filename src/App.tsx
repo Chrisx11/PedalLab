@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { KINDS, RIFFS } from './catalog';
 import { forget, keep, mineOf, parse, unpack, useMine, type Mine } from './library';
-import { MINE, PEDAL_MODELS, ampLook, cabLook, matches, mineModels, pedalLook } from './looks';
+import { MINE, PEDAL_MODELS, matches, mineModels } from './looks';
 import { MAX_PEDALS, PRESETS, SLOTS, ZONES, decodeRig, encodeRig, find, idOf, isSlot, itemsOf, loadSaved, mkAmp, mkCab, mkPedal, pedalsOf, relay, storeSaved, withAmp, type Amp, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from './state';
 import { Engine, LEVEL, type Status } from './audio/engine';
 import { custom } from './audio/units';
-import { Chain, Tile, type Drag } from './ui/Chain';
+import { Chain, lookOf, type Drag } from './ui/Chain';
+import { Mini } from './ui/Face';
 import { Editor, type Actions } from './ui/Editor';
 import { Patches, bank, currentOf, type Patch } from './ui/Patches';
 import { EqSheet, GlobalBar, TempoSheet, type Panel } from './ui/Global';
@@ -251,20 +252,20 @@ export default function App() {
           setFiles((l) => [...l, { id, name: f.name }]); engine.rewind(); setFile(id);
         }} />
 
-      {ghost && drag && <div className="ghost" style={{ left: drag.x, top: drag.y }}><Tile tag={isSlot(ghost) ? (ghost.startsWith('amp') ? 'AMP' : 'CAB') : pedalLook(ghost.id).tag} shape={isSlot(ghost) ? undefined : pedalLook(ghost.id).shape} /></div>}
+      {ghost && drag && <div className="ghost" style={{ left: drag.x, top: drag.y }}><Mini look={lookOf(ghost, rig, mine)} /></div>}
       {(toast || problem) && <p className="toast" role="status">{problem ? `O som não carregou: ${problem}. Recarregue a página.` : toast}</p>}
 
       <dialog ref={library} className="library" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         <form method="dialog"><h2>Adicionar módulo</h2><button>Fechar</button></form>
         <input id="library-search" type="search" placeholder="Buscar pedal" aria-label="Buscar pedal" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
         {!search && (free('amp') || free('cab')) && <section><h3>Amp e gabinete</h3><div className="shelf">
-          {(['amp', 'cab'] as const).map((k) => { const s: Slot | undefined = free(k); return s && <button key={k} onClick={() => insert(s)}><Tile tag={k === 'amp' ? 'AMP' : 'CAB'} /><b>{(k === 'amp' ? ampLook : cabLook)(rig[s].id).name}</b><small>{k === 'amp' ? 'Amplificador' : 'Gabinete'}</small></button>; })}
+          {(['amp', 'cab'] as const).map((k) => { const s: Slot | undefined = free(k); return s && <button key={k} onClick={() => insert(s)}><Mini look={lookOf(s, rig, mine)} /><b>{lookOf(s, rig, mine).name}</b><small>{k === 'amp' ? 'Amplificador' : 'Gabinete'}</small></button>; })}
         </div></section>}
         {pedalsOf(rig).length >= MAX_PEDALS && <p>A cadeia já tem {MAX_PEDALS} pedais. Remova um para adicionar outro.</p>}
         {[...KINDS, MINE].map((k) => {
           const l = shelf.filter((p) => p.group === k), full = pedalsOf(rig).length >= MAX_PEDALS;
           return (l.length > 0 || (k === MINE && !search)) && <section key={k}><h3>{k}</h3><div className="shelf">
-            {l.map((p) => <button key={p.id} disabled={full} onClick={() => insert(pedalOf(p.id))}><Tile tag={p.look.tag} shape={p.look.shape} /><b>{p.look.name}</b><small>{p.look.what}</small></button>)}
+            {l.map((p) => <button key={p.id} disabled={full} onClick={() => insert(pedalOf(p.id))}><Mini look={p.look} /><b>{p.look.name}</b><small>{p.look.what}</small></button>)}
             {k === MINE && !search && <button disabled={full} onClick={() => openMine('')}><Icon name="plus" /><b>Importar captura…</b><small>.nam, .json ou .zip</small></button>}
           </div></section>;
         })}
