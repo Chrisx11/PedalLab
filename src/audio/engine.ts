@@ -3,9 +3,10 @@ import { AMPS, PEDALS, asset } from '../catalog';
 import { isSlot, itemsOf, pedalsOf, type Item, type Pedal, type Rig, type Slot } from '../state';
 import { toWav } from './wav';
 import { mineOf } from '../library';
+import { FLAT, eqFilters, heard, type Eq, type Globals, type Tempo } from '../global';
 import { TRIM } from './trim';
 import { attach, runCapture, type Nam } from './nam';
-import { db, makeAmp, makeCab, makePedal, type Unit } from './units';
+import { db, glide, makeAmp, makeCab, makePedal, type Unit } from './units';
 
 export type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -41,12 +42,25 @@ function wire(c: BaseAudioContext, r: Rig, k: Keys, u: (key: string) => Unit, ga
   return wires;
 }
 
-function turnKnobs(r: Rig, k: Keys, units: Map<string, Unit>, gate?: AudioWorkletNode) {
-  pedalsOf(r).forEach((p) => units.get(pk(p))?.set(p.p, p.on));
+function turnKnobs(r: Rig, k: Keys, units: Map<string, Unit>, tempo: Tempo, gate?: AudioWorkletNode) {
+  pedalsOf(r).forEach((p) => units.get(pk(p))?.set(heard(p, tempo), p.on));
   for (const s of Object.keys(k) as Slot[]) units.get(k[s]!)?.set(r[s].p);
   if (gate) gate.parameters.get('threshold')!.value = r.gate < 0.1 ? 0 : db(-70 + r.gate * 4);
 }
 const makeGate = (c: BaseAudioContext) => new AudioWorkletNode(c, 'pedal-lab-gate', { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
+
+/** The global equalizer, after everything else in the rig. */
+function makeEq(c: BaseAudioContext, eq: Eq) {
+  const f = eqFilters(eq).map((o) => new BiquadFilterNode(c, o)), out = new GainNode(c, { gain: eq.on ? db(eq.out) : 1 });
+  f.forEach((n, i) => n.connect(f[i + 1] ?? out));
+  return {
+    input: f[0], output: out,
+    set(e: Eq) {
+      eqFilters(e).forEach((o, i) => { glide(f[i].frequency, o.frequency, 0.02); glide(f[i].gain, o.gain, 0.02); glide(f[i].Q, o.Q, 0.02); });
+      glide(out.gain, e.on ? db(e.out) : 1, 0.02);
+    },
+  };
+}
 
 /** Output ceiling for the attacks the limiter is too slow to catch: untouched up to −2 dB, then bends and never passes −0.3 dB. */
 const RANGE = 8; // a WaveShaper only reads −1…1, so the signal goes in divided by this
@@ -60,6 +74,10 @@ export class Engine {
   ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
   private source = new GainNode(this.ctx);
   private bus = new GainNode(this.ctx); // everything after the last cabinet
+  private eq = makeEq(this.ctx, FLAT);
+  private globals: Globals = { eq: FLAT, tempo: { on: false, bpm: 120 } };
+  /** Listens to the output of the equalizer. */
+  readonly after = new AnalyserNode(this.ctx, { fftSize: 4096, smoothingTimeConstant: 0.75 });
   private dry = new GainNode(this.ctx, { gain: 0 }); // the raw guitar, for A/B
   private master = new GainNode(this.ctx, { gain: 0.7 });
   private limiter = new DynamicsCompressorNode(this.ctx, { threshold: -4, knee: 3, ratio: 20, attack: 0.002, release: 0.12 });
@@ -89,7 +107,9 @@ export class Engine {
   onStatus: (s: Status, detail?: string) => void = () => {};
 
   constructor() {
-    this.bus.connect(this.master);
+    this.bus.connect(this.eq.input);
+    this.eq.output.connect(this.master);
+    this.eq.output.connect(this.after);
     this.dry.connect(this.master);
     this.master.connect(this.limiter).connect(new GainNode(this.ctx, { gain: 1 / RANGE })).connect(this.ceiling).connect(this.meter).connect(this.ctx.destination);
     const split = new ChannelSplitterNode(this.ctx, { numberOfOutputs: 2 });
@@ -116,6 +136,13 @@ export class Engine {
     this.shape = shape;
     this.onStatus('loading');
     this.queue = this.queue.then(() => (shape === this.shape ? this.rebuild() : undefined)).catch((e) => { console.error(e); this.onStatus('error', String(e?.message ?? e)); });
+  }
+  /** Equalizer and tempo, which no patch changes. */
+  setGlobals(g: Globals) {
+    const pace = g.tempo !== this.globals.tempo;
+    this.globals = g;
+    this.eq.set(g.eq);
+    if (pace && this.rig && this.gate) this.applyKnobs();
   }
   /** A custom IR was replaced: reload it. */
   refreshCustom() { this.customRev++; this.sync(this.rig); }
@@ -170,7 +197,7 @@ export class Engine {
   }
 
   private applyKnobs() {
-    turnKnobs(this.rig, this.keys(this.rig), this.units, this.gate);
+    turnKnobs(this.rig, this.keys(this.rig), this.units, this.globals.tempo, this.gate);
   }
 
   bypass = false;
@@ -246,8 +273,10 @@ export class Engine {
       for (const [key, make] of makers(nam, r, k)) units.set(key, await make());
       const gate = makeGate(c), s = new AudioBufferSourceNode(c, { buffer: src });
       s.connect(gate);
-      wire(c, r, k, (key) => units.get(key)!, gate, c.destination);
-      turnKnobs(r, k, units, gate);
+      const eq = makeEq(c, this.globals.eq);
+      eq.output.connect(c.destination);
+      wire(c, r, k, (key) => units.get(key)!, gate, eq.input);
+      turnKnobs(r, k, units, this.globals.tempo, gate);
       await Promise.all([...units.values()].map((u) => u.ready?.()));
       s.start(lead);
       timer = window.setInterval(() => onProgress(Math.min(0.99, c.currentTime / total)), 200);
@@ -262,7 +291,7 @@ export class Engine {
     await this.ctx.audioWorklet.addModule(asset('engine/recorder.js'));
     const node = new AudioWorkletNode(this.ctx, 'pedal-lab-recorder', { channelCount: 2, channelCountMode: 'explicit' }), blocks: Float32Array[][] = [];
     const end = new Promise<void>((done) => { node.port.onmessage = (e) => (e.data === 'end' ? done() : void blocks.push(e.data)); });
-    this.bus.connect(node).connect(this.ctx.destination);
+    this.eq.output.connect(node).connect(this.ctx.destination);
     this.rec = { node, blocks, end };
   }
   async stopRecording(): Promise<Blob> {
@@ -270,7 +299,7 @@ export class Engine {
     this.rec = null;
     node.port.postMessage('stop');
     await end;
-    this.bus.disconnect(node); node.disconnect();
+    this.eq.output.disconnect(node); node.disconnect();
     const n = blocks.reduce((s, b) => s + b[0].length, 0);
     return toWav([0, 1].map((ch) => { const d = new Float32Array(n); let at = 0; for (const b of blocks) { d.set(b[ch], at); at += b[ch].length; } return d; }), this.ctx.sampleRate, false);
   }

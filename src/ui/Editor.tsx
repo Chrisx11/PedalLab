@@ -6,6 +6,8 @@ import { useMine } from '../library';
 import { Face, artOf } from './Face';
 import { Icon } from './Icon';
 import { Knob } from './Knob';
+import { DivSelect } from './Global';
+import { clocked, divOf, heard, synced, timeText, type Tempo } from '../global';
 import { Scope } from './Scope';
 import type { Engine } from '../audio/engine';
 
@@ -13,6 +15,10 @@ export const GATE: Param = { id: 'gate', label: 'Threshold', def: 0, fmt: (v) =>
 
 export interface Actions {
   knob(where: string, id: string, v: number): void;
+  /** Note value of the global tempo a pedal follows. */
+  div(uid: string, div: string): void;
+  /** Turn a knob of a pedal that followed the tempo: from here on it does not. `at`: where the knob the tempo held stood. */
+  free(uid: string, id: string, v: number, at: Knobs): void;
   patch(p: Partial<Rig>, key?: string): void;
   gate(): void;
   toggle(uid: string): void;
@@ -27,7 +33,7 @@ export interface Actions {
 /** What the "Sobre" window needs to tell where a model comes from. */
 interface Origin { brand: string; name: string; photo: string; source: string; neural: boolean; noun: string }
 
-export function Editor({ engine, rig, sel, act, openMine, openIr }: { engine: Engine; rig: Rig; sel: string; act: Actions; openMine: (id: string) => void; openIr: (s: CabSlot) => void }) {
+export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr }: { engine: Engine; tempo: Tempo; setDiv: (uid: string, div: string) => void; rig: Rig; sel: string; act: Actions; openMine: (id: string) => void; openIr: (s: CabSlot) => void }) {
   const about = useRef<HTMLDialogElement>(null), mine = useMine();
   /** What to say about an imported capture, and how its row in the list is called. */
   const own = (x: { voice: string; file?: string }, text: string) => {
@@ -63,13 +69,18 @@ export function Editor({ engine, rig, sel, act, openMine, openIr }: { engine: En
     const p = find(rig, sel)!.item;
     if (isSlot(p)) return null;
     const d = pedalDef(p.id);
-    knobs = p.p;
+    const beat = synced(p, tempo), clock = clocked(p.id);
+    knobs = heard(p, tempo);
     const mineP = p.id === 'custom' ? own(p, d.about) : null, voice = d.voices.find((v) => v.id === p.voice);
     look = pedalLook(p.id, mineP?.name); text = mineP?.text ?? d.about; models = [...PEDAL_MODELS, ...mineModels(mine, 'pedal')]; current = mineP ? `custom:${p.voice}` : p.id; on = p.on; toggle = () => act.toggle(sel);
     pick = (id) => act.swap(sel, id);
-    params = d.params.map((q) => ({ p: q, v: p.p[q.id], set: (v) => act.knob(sel, q.id, v) }));
+    params = d.params.map((q) => {
+      const held = beat?.knob === q.id; // the tempo holds this knob
+      return { p: held ? { ...q, fmt: () => timeText(beat) } : q, v: held ? beat.at : p.p[q.id], set: (v) => (beat && (held || beat.also === q.id) ? act.free(sel, q.id, v, { [beat.knob]: beat.at }) : act.knob(sel, q.id, v)) };
+    });
     if (!mineP) origin = { brand: d.brand, name: d.name, photo: d.id, source: d.source, neural: !!voice?.nam, noun: 'o pedal' };
     if (d.voices.length > 1) extra = <Choice label="Som" value={p.voice} options={d.voices} set={(v) => act.voice(sel, v)} />;
+    if (clock) extra = <>{extra}<div className="moves"><label htmlFor="follow">Tempo global <DivSelect id="follow" name={look.name} value={tempo.on ? divOf(p) : 'off'} delay={clock.kind === 'ms'} set={(v) => setDiv(sel, v)} /></label></div></>;
   }
   const ph = origin && photo(origin.photo), names = artOf(look, params.length).names;
 

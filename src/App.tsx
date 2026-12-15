@@ -8,6 +8,8 @@ import { custom } from './audio/units';
 import { Chain, Tile, type Drag } from './ui/Chain';
 import { Editor, type Actions } from './ui/Editor';
 import { Patches, bank, currentOf, type Patch } from './ui/Patches';
+import { EqSheet, GlobalBar, TempoSheet, type Panel } from './ui/Global';
+import { loadGlobals, storeGlobals, tapper, type Eq, type Tempo } from './global';
 import { Transport } from './ui/Transport';
 import { Captures, type Importing } from './ui/Captures';
 import { Credits } from './ui/Credits';
@@ -48,6 +50,7 @@ export default function App() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [adding, setAdding] = useState<{ zone: Zone; index: number }>({ zone: 'pre', index: 0 });
+  const [globals, setGlobals] = useState(loadGlobals), [panel, setPanel] = useState<Panel>(null), [beat, setBeat] = useState(0), taps = useRef(tapper());
   const library = useRef<HTMLDialogElement>(null), credits = useRef<HTMLDialogElement>(null), captures = useRef<HTMLDialogElement>(null), irFile = useRef<HTMLInputElement>(null);
   const mine = useMine(), [search, setSearch] = useState(''), [importing, setImporting] = useState<Importing>({ busy: '', failed: [] });
   /** Where an imported capture goes: an amp, a pedal, or '' for a new pedal at `adding`. */
@@ -61,11 +64,17 @@ export default function App() {
   const openMine = (id: string) => { setAim(id); setImporting((x) => ({ ...x, failed: [] })); library.current!.close(); captures.current!.showModal(); }, openIr = (s: CabSlot) => { slotC.current = s; irFile.current!.click(); };
 
   useEffect(() => { engine.onStatus = (s, d) => { setStatus(s); setProblem(s === 'error' ? d ?? '' : ''); }; }, []);
+  useEffect(() => { engine.setGlobals(globals); storeGlobals(globals); }, [globals]);
   useEffect(() => { engine.sync(rig); }, [rig]);
   useEffect(() => { engine.refreshLibrary(); }, [mine]);
   useEffect(() => { engine.select(riff).catch(() => say('Não foi possível abrir esse áudio.')); }, [riff]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3200); return () => clearTimeout(t); }, [toast]);
   const say = (m: string) => setToast(m);
+
+  const setEq = useCallback((e: Partial<Eq>) => setGlobals((g) => ({ ...g, eq: { ...g.eq, ...e } })), []);
+  const setTempo = useCallback((t: Partial<Tempo>) => setGlobals((g) => ({ ...g, tempo: { ...g.tempo, ...t } })), []);
+  /** Every tap restarts the light; from the second on, the pedals follow. */
+  const tap = useCallback((t: number) => { const bpm = taps.current(t); setBeat(t); if (bpm) setTempo({ bpm, on: true }); }, [setTempo]);
 
   const setPlaying = useCallback((p: boolean) => { if (p) void engine.play(); else engine.pause(); setPlay(p); }, []);
 
@@ -75,6 +84,8 @@ export default function App() {
       knob: (where, id, v) => set((r) => (isSlot(where)
         ? { ...r, [where]: { ...r[where], p: { ...r[where].p, [id]: v } } }
         : each(r, where, (p) => ({ ...p, p: { ...p.p, [id]: v } }))), `${where}.${id}`),
+      div: (uid, div) => set((r) => each(r, uid, (p) => ({ ...p, div }))),
+      free: (uid, id, v, at) => set((r) => each(r, uid, (p) => ({ ...p, div: 'off', p: { ...p.p, ...at, [id]: v } })), `${uid}.${id}`),
       patch: (p, key) => set((r) => ({ ...r, ...p }), key),
       gate: () => set((r) => { if (r.gate >= 0.1) { lastGate.current = r.gate; return { ...r, gate: 0 }; } return { ...r, gate: lastGate.current }; }),
       swap: (uid, id) => set((r) => each(r, uid, (p) => ({ ...pedalOf(id), uid, on: p.on }))),
@@ -94,6 +105,11 @@ export default function App() {
       },
     };
   }, [set]);
+
+  const setDiv = (uid: string, div: string) => {
+    act.div(uid, div);
+    if (div !== 'off') setTempo({ on: true });
+  };
 
   const useCapture = (m: Mine) => {
     const id = `custom:${m.id}`;
@@ -132,13 +148,15 @@ export default function App() {
       if (document.querySelector('dialog[open]')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); return redo(); }
-      if (t.closest('input,select,button,a')) return;
+      if (t.closest('input:not([type=range]),select')) return;
+      if (e.key.toLowerCase() === 't' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return tap(e.timeStamp);
+      if (t.closest('input,button,a')) return;
       if (e.code === 'Space' && !live) { e.preventDefault(); setPlaying(!playing); }
       if (e.key === 'Delete' && /^p/.test(sel)) act.remove(sel);
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [undo, redo, playing, live, sel, act, setPlaying]);
+  }, [undo, redo, playing, live, sel, act, setPlaying, tap]);
 
   /** Tap selects, drag reorders. */
   const grab = (e: RPointer<HTMLElement>, uid: string) => {
@@ -201,7 +219,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <h1><svg viewBox="0 0 48 32" aria-hidden><path d="M1 16h10M37 16h2q2 0 3-5t3 0 2 5" /><circle cx="24" cy="16" r="12.500" /><path className="hand" d="M24 16l6-7.500" /></svg>Pedal Lab</h1>
+        <div className="brand"><h1><svg viewBox="0 0 48 32" aria-hidden><path d="M1 16h10M37 16h2q2 0 3-5t3 0 2 5" /><circle cx="24" cy="16" r="12.500" /><path className="hand" d="M24 16l6-7.500" /></svg>Pedal Lab</h1>
+          <GlobalBar eq={globals.eq} tempo={globals.tempo} beat={beat} tap={tap} panel={panel} open={setPanel} /></div>
         <div className="display">
           <button onClick={() => step(-1)} aria-label="Patch anterior"><Icon name="prev" /></button>
           <button className="lcd" onClick={() => setDrawer(true)} aria-label={`Patch ${patch?.no ?? ''} ${rig.name}${edited ? ', alterado' : ''}. Abrir lista`}><b>{patch?.no ?? '--'}</b><span key={rig.name}>{edited && '* '}{rig.name}</span></button>
@@ -214,8 +233,10 @@ export default function App() {
         </div>
       </header>
 
+      {panel === 'eq' && <EqSheet engine={engine} eq={globals.eq} set={setEq} close={() => setPanel(null)} />}
+      {panel === 'tempo' && <TempoSheet tempo={globals.tempo} set={setTempo} tap={tap} beat={beat} rig={rig} setDiv={setDiv} close={() => setPanel(null)} />}
       <main>
-        <Editor engine={engine} rig={rig} sel={sel} act={act} openMine={openMine} openIr={openIr} />
+        <Editor tempo={globals.tempo} setDiv={setDiv} engine={engine} rig={rig} sel={sel} act={act} openMine={openMine} openIr={openIr} />
         <Chain rig={rig} sel={sel} setSel={setSel} act={act} live={live} playing={playing} engine={engine} drag={drag} grab={grab} openMine={openMine} openIr={openIr}
           add={(zone, index) => { setAdding({ zone, index }); setSearch(''); library.current!.showModal(); }} />
         <Patches list={list} rig={rig} open={drawer} close={() => setDrawer(false)} load={load} save={save} erase={erase} credits={() => credits.current!.showModal()} />

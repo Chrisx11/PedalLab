@@ -13,6 +13,8 @@ Testado no Chromium (Chrome e Edge usam o mesmo motor). Firefox e Safari ainda n
 
 "Baixar áudio" gera um WAV de 24 bits, estéreo, do riff ou arquivo atual já com o som do rig. Com a guitarra plugada, aparece o botão "Gravar". O volume do app não afeta o arquivo, que sai com pico em −1 dBFS.
 
+"EQ global" e o tempo (botão "Tap", tecla T ou valor digitado) ficam no topo, valem para todos os patches e são guardados no navegador. O EQ age depois de todo o rig e entra no áudio baixado. Os delays seguem o tempo em semínimas; a figura de cada pedal, ou "Livre", fica salva no patch.
+
 ## Capturas
 
 O app traz capturas de pedais e amps da comunidade e aceita as suas, em pedais e amps: `.nam` (Neural Amp Modeler), `.json` de Proteus, NeuralPi e AIDA-X, ou um `.zip` com várias. As importadas ficam no navegador (IndexedDB); links de patch levam só o nome delas.
@@ -26,6 +28,7 @@ Para refazer a coleção a partir das bibliotecas originais, veja o começo de `
 - `src/library.ts`: capturas importadas pelo usuário
 - `src/looks.ts`: nome e família de cada modelo na tela
 - `src/art/`: desenho da frente de cada pedal, amp e gabinete, feito em SVG e CSS a partir de fotos; as posições seguem a unidade real
+- `src/global.ts`: EQ global e tempo, com a conta que liga o tempo a cada pedal
 - `src/state.ts`: patches de fábrica
 - `src/audio/units.ts`: som de cada equipamento
 - `src/audio/trim.ts`: volume de cada equipamento em relação aos outros

@@ -2,7 +2,7 @@ import { AMP_PARAMS, AMPS, CAB_PARAMS, CABS, PEDALS, RIFFS, ROUTINGS, ampDef, ca
 
 export type Knobs = Record<string, number>;
 /** `voice` picks the capture or setting; for id 'custom' it is the person's own capture (library.ts) and `file` its name. */
-export interface Pedal { uid: string; id: string; on: boolean; voice: string; file?: string; p: Knobs }
+export interface Pedal { uid: string; id: string; on: boolean; voice: string; file?: string; p: Knobs; /** Note value that follows the global tempo, or 'off' (see global.ts). */ div?: string }
 export interface Amp { id: string; voice: string; file?: string; p: Knobs }
 export interface Cab { id: string; ir: string; p: Knobs }
 export type AmpSlot = 'ampA' | 'ampB';
@@ -134,7 +134,7 @@ export function sanitize(raw: unknown): Rig | null {
   const items = (a: any): Item[] => (Array.isArray(a) ? a : []).flatMap((x): Item[] => {
     if (isSlot(x)) { if (seen.has(x)) return []; seen.add(x); return [x]; }
     if (!known(x, PEDALS) || room-- <= 0) return [];
-    return [{ uid: uid(), id: x.id, on: x.on !== false, ...voice(x, pedalDef(x.id).voices), p: knobs(pedalDef(x.id).params, x.p) }];
+    return [{ uid: uid(), id: x.id, on: x.on !== false, ...voice(x, pedalDef(x.id).voices), p: knobs(pedalDef(x.id).params, x.p), ...(typeof x.div === 'string' && /^\w{1,3}$/.test(x.div) && { div: x.div }) }];
   });
   const pre = items(r.pre), a = items(r.a), b = items(r.b), post = items(r.post);
   // rigs saved before the chain was free name a routing and list only pedals

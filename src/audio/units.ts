@@ -26,7 +26,7 @@ export const custom: { ir: Record<string, AudioBuffer> } = { ir: {} };
 const levels = LEVELS as Record<string, number>;
 
 const aims = new WeakMap<AudioParam, number>();
-const glide = (param: AudioParam, v: number, t = 0.015) => {
+export const glide = (param: AudioParam, v: number, t = 0.015) => {
   if (aims.get(param) === v) return;
   aims.set(param, v);
   param.cancelScheduledValues(0);
@@ -89,7 +89,7 @@ const DSP: Record<string, Maker> = {
     const f = bq(c, 'bandpass', 800, 0, 4.5), body = bq(c, 'lowpass', 300), g = gain(c), b = gain(c, 0.35), i = gain(c), o = gain(c), osc = lfo(c), d = gain(c, 0);
     line(i, f, g, o); line(i, body, b, o); line(osc, d, f.detune);
     return { in: i, out: o, stop: () => osc.stop(), set(p) {
-      const r = law.autoWahHz(p.auto);
+      const r = p.hz ?? law.autoWahHz(p.auto);
       glide(f.frequency, r ? 850 : law.wahHz(p.pos), 0.02); glide(d.gain, r ? 1500 : 0); if (r) glide(osc.frequency, r);
       glide(g.gain, 3.2);
     } };
@@ -137,31 +137,31 @@ const DSP: Record<string, Maker> = {
     const i = gain(c), o = gain(c), fb = gain(c, 0.35), osc = lfo(c), d = gain(c, 1900), dry = gain(c, 0.6), wet = gain(c, 0.6), z = new DelayNode(c, { delayTime: 0, maxDelayTime: 0.01 });
     const ap = [0, 1, 2, 3].map(() => bq(c, 'allpass', 750, 0, 0.5));
     line(i, ...ap, wet, o); line(i, dry, o); line(ap[3], z, fb, ap[0]); osc.connect(d); ap.forEach((a) => d.connect(a.detune));
-    return { in: i, out: o, stop: () => osc.stop(), set(p) { glide(osc.frequency, law.phaseHz(p.speed)); } };
+    return { in: i, out: o, stop: () => osc.stop(), set(p) { glide(osc.frequency, p.hz ?? law.phaseHz(p.speed)); } };
   },
   ce2(c) {
     const i = gain(c), o = gain(c), z = new DelayNode(c, { delayTime: 0.0075, maxDelayTime: 0.05 }), l = bq(c, 'lowpass', 7000), wet = gain(c, 0.62), dry = gain(c, 0.78), osc = lfo(c, 'triangle'), d = gain(c);
     line(i, dry, o); line(i, z, l, wet, o); line(osc, d, z.delayTime);
-    return { in: i, out: o, stop: () => osc.stop(), set(p) { const r = law.chorusHz(p.rate); glide(osc.frequency, r); glide(d.gain, (p.depth / 10) * Math.min(0.0045, 0.0032 / Math.sqrt(r))); } };
+    return { in: i, out: o, stop: () => osc.stop(), set(p) { const r = p.hz ?? law.chorusHz(p.rate); glide(osc.frequency, r); glide(d.gain, (p.depth / 10) * Math.min(0.0045, 0.0032 / Math.sqrt(r))); } };
   },
   tr2(c) {
     const v = gain(c), osc = lfo(c, 'triangle'), ws = new WaveShaperNode(c), d = gain(c);
     line(osc, ws, d, v.gain);
     let wave = -1;
     return { in: v, out: v, stop: () => osc.stop(), set(p) {
-      glide(osc.frequency, law.tremHz(p.rate)); const dep = p.depth / 10; glide(v.gain, 1 - dep / 2); glide(d.gain, dep / 2);
+      glide(osc.frequency, p.hz ?? law.tremHz(p.rate)); const dep = p.depth / 10; glide(v.gain, 1 - dep / 2); glide(d.gain, dep / 2);
       if (p.wave !== wave) { wave = p.wave; const k = 0.5 + Math.pow(wave / 10, 2) * 24, cv = new Float32Array(257); for (let j = 0; j < 257; j++) cv[j] = Math.tanh(k * (j / 128 - 1)) / Math.tanh(k); ws.curve = cv; }
     } };
   },
   cc(c) {
-    const i = gain(c), o = gain(c), z = new DelayNode(c, { maxDelayTime: 1.2, delayTime: 0.4 }), l = bq(c, 'lowpass', 2100), h = bq(c, 'highpass', 110), fb = gain(c), wet = gain(c), osc = lfo(c), d = gain(c, 0.0006);
+    const i = gain(c), o = gain(c), z = new DelayNode(c, { maxDelayTime: 2, delayTime: 0.4 }), l = bq(c, 'lowpass', 2100), h = bq(c, 'highpass', 110), fb = gain(c), wet = gain(c), osc = lfo(c), d = gain(c, 0.0006);
     osc.frequency.value = 0.7; line(i, o); line(i, z, l, h, wet, o); line(h, fb, z); line(osc, d, z.delayTime);
-    return { in: i, out: o, stop: () => osc.stop(), set(p) { glide(z.delayTime, law.carbonMs(p.delay) / 1000, 0.12); glide(fb.gain, p.regen * 0.096); glide(wet.gain, p.mix * 0.13); } };
+    return { in: i, out: o, stop: () => osc.stop(), set(p) { glide(z.delayTime, (p.ms ?? law.carbonMs(p.delay)) / 1000, 0.12); glide(fb.gain, p.regen * 0.096); glide(wet.gain, p.mix * 0.13); } };
   },
   dd3(c) {
-    const i = gain(c), o = gain(c), z = new DelayNode(c, { maxDelayTime: 1.2, delayTime: 0.4 }), l = bq(c, 'lowpass', 8500), fb = gain(c), wet = gain(c);
+    const i = gain(c), o = gain(c), z = new DelayNode(c, { maxDelayTime: 2, delayTime: 0.4 }), l = bq(c, 'lowpass', 8500), fb = gain(c), wet = gain(c);
     line(i, o); line(i, z, l, wet, o); line(l, fb, z);
-    return { in: i, out: o, set(p) { glide(z.delayTime, law.dd3Ms(p.time, p.mode) / 1000, 0.03); glide(fb.gain, p.fback * 0.092); glide(wet.gain, p.level * 0.1); } };
+    return { in: i, out: o, set(p) { glide(z.delayTime, (p.ms ?? law.dd3Ms(p.time, p.mode)) / 1000, 0.03); glide(fb.gain, p.fback * 0.092); glide(wet.gain, p.level * 0.1); } };
   },
   rv2(c) {
     const i = gain(c), o = gain(c), conv = new ConvolverNode(c), t = bq(c, 'highshelf', 2500), h = bq(c, 'highpass', 150), wet = gain(c);
