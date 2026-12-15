@@ -667,7 +667,7 @@
    "name": "Blues Junior",
    "short": "Fender Blues Junior",
    "group": "Limpos",
-   "cab": "princeton",
+   "cab": "bjrcab",
    "about": "Combo pequeno que limpa e rosna conforme o volume.",
    "voices": [
     {
@@ -708,7 +708,7 @@
    "name": "Overdrive Special (kit)",
    "short": "Dumble ODS",
    "group": "Limpos",
-   "cab": "twin",
+   "cab": "dumblecab",
    "about": "Limpo sedoso e lead que canta. Capturas de amps montados a partir de kit.",
    "voices": [
     {
@@ -743,7 +743,7 @@
    "name": "Super Fifty-Nine MkII",
    "short": "Magnatone Super 59",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "magnatone",
    "about": "Crunch clássico dos anos 60, do brilho ao talo.",
    "voices": [
     {
@@ -796,7 +796,7 @@
    "name": "SC-30",
    "short": "Matchless SC-30",
    "group": "Crunch",
-   "cab": "ac30cab",
+   "cab": "sc30cab",
    "about": "Classe A boutique: brilho, corpo e muita dinâmica.",
    "voices": [
     {
@@ -813,7 +813,7 @@
    "name": "V4 The Countess",
    "short": "Victory V4 Countess",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "victory",
    "about": "Pré e potência ingleses com médio presente.",
    "voices": [
     {
@@ -830,7 +830,7 @@
    "name": "King Kong",
    "short": "Ceriatone King Kong",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "ceriatone",
    "about": "Três décadas de rock britânico no mesmo cabeçote.",
    "voices": [
     {
@@ -871,7 +871,7 @@
    "name": "Molecular 50",
    "short": "Ceriatone Molecular 50",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "ceriatone",
    "about": "Britânico modificado, com ganho empilhado.",
    "voices": [
     {
@@ -888,7 +888,7 @@
    "name": "MIG-50",
    "short": "Sovtek MIG-50",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "sovtekcab",
    "about": "Cabeçote russo simples e barulhento. Adora pedal na frente.",
    "voices": [
     {
@@ -905,7 +905,7 @@
    "name": "Dirty Shirley Mini",
    "short": "Friedman Dirty Shirley",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "friedman",
    "about": "Rock dos anos 70 em um cabeçote pequeno.",
    "voices": [
     {
@@ -946,7 +946,7 @@
    "name": "HT-40",
    "short": "Blackstar HT-40",
    "group": "Crunch",
-   "cab": "marshall",
+   "cab": "ht40cab",
    "about": "Limpo redondo e canal de ganho versátil.",
    "voices": [
     {
@@ -1086,7 +1086,7 @@
    "name": "Pro Mod",
    "short": "Splawn Pro Mod",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "splawncab",
    "about": "Três marchas de ganho sobre a base britânica.",
    "voices": [
     {
@@ -1121,7 +1121,7 @@
    "name": "Amplification (Soldano)",
    "short": "Jet City",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "jetcab",
    "about": "Ganho californiano direto ao ponto, em quatro níveis.",
    "voices": [
     {
@@ -1156,7 +1156,7 @@
    "name": "SLO",
    "short": "Soldano SLO-100",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "soldano",
    "about": "O lead que definiu o alto ganho dos anos 80 e 90.",
    "voices": [
     {
@@ -1179,7 +1179,7 @@
    "name": "GH100S",
    "short": "Laney GH100S",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "laney",
    "about": "Peso inglês, com médio grosso para riffs lentos.",
    "voices": [
     {
@@ -1214,7 +1214,7 @@
    "name": "Mark IIB",
    "short": "Mesa Mark IIB",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "mk2bcab",
    "about": "A fase de transição californiana: limpo aberto, lead cremoso.",
    "voices": [
     {
@@ -1243,7 +1243,7 @@
    "name": "Mark IIC+",
    "short": "Mesa Mark IIC+",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "mk2ccab",
    "about": "O lead apertado do thrash clássico.",
    "voices": [
     {
@@ -1267,7 +1267,7 @@
    "name": "Studio .22",
    "short": "Mesa Studio .22",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "st22cab",
    "about": "Combo californiano pequeno, bom em casa e no estúdio.",
    "voices": [
     {
@@ -1307,7 +1307,7 @@
    "name": "5150",
    "short": "Peavey 5150",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "p5150cab",
    "about": "O block letter original: ganho sem fim.",
    "voices": [
     {
@@ -1324,7 +1324,7 @@
    "name": "5150 II",
    "short": "Peavey 5150 II",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "p5150cab",
    "about": "Limpo utilizável, crunch seco e lead feroz.",
    "voices": [
     {
@@ -1353,7 +1353,7 @@
    "name": "6534+",
    "short": "Peavey 6534+",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "p6534cab",
    "about": "A receita do 6505+ com médios mais britânicos.",
    "voices": [
     {
@@ -1370,7 +1370,7 @@
    "name": "5150 III",
    "short": "EVH 5150 III",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "evh",
    "about": "Canais azul e vermelho de um padrão do metal atual.",
    "voices": [
     {
@@ -1393,7 +1393,7 @@
    "name": "JSX",
    "short": "Peavey JSX",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "jsxcab",
    "about": "Lead suave para solos, com crunch bem definido.",
    "voices": [
     {
@@ -1416,7 +1416,7 @@
    "name": "XXX",
    "short": "Peavey XXX",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "xxxcab",
    "about": "Equalização extrema e muito grave.",
    "voices": [
     {
@@ -1433,7 +1433,7 @@
    "name": "1990",
    "short": "Bugera 1990",
    "group": "Alto ganho",
-   "cab": "marshall",
+   "cab": "bugera",
    "about": "Britânico dos anos 90 em versão acessível.",
    "voices": [
     {
@@ -1450,7 +1450,7 @@
    "name": "333",
    "short": "Bugera 333",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "bugera",
    "about": "Três canais com o ataque dos amps americanos de metal.",
    "voices": [
     {
@@ -1479,7 +1479,7 @@
    "name": "6262",
    "short": "Bugera 6262",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "bugera",
    "about": "Ganho cheio e médio firme, no estilo do 5150 II.",
    "voices": [
     {
@@ -1502,7 +1502,7 @@
    "name": "Meshuggah",
    "short": "Yerasov Meshuggah",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "yerasovcab",
    "about": "Russo, seco e preciso para riffs sincopados.",
    "voices": [
     {
@@ -1519,7 +1519,7 @@
    "name": "Purple Nightmare",
    "short": "Driftwood Purple Nightmare",
    "group": "Alto ganho",
-   "cab": "mesa",
+   "cab": "driftcab",
    "about": "Boutique alemão de alto ganho, denso e polido.",
    "voices": [
     {

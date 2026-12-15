@@ -6,7 +6,7 @@ export function Credits() {
   const photos = [
     ...PEDALS.filter((p) => photo(p.id)).map((p) => [`${p.brand} ${p.name}`, p.id]),
     ...AMPS.filter((a) => photo(a.id)).map((a) => [`${a.brand} ${a.name}`, a.id]),
-    ...CABS.filter((c) => c.photo && c.photo !== 'twin').map((c) => [`Gabinete ${c.brand} ${c.name}`, c.photo]),
+    ...CABS.filter((c) => c.photo && !AMPS.some((a) => a.id === c.photo)).map((c) => [`Gabinete ${c.brand} ${c.name}`, c.photo]),
   ];
   return (
     <>

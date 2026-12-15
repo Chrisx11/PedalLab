@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AMP_PARAMS, CAB_PARAMS, ampDef, cabDef, pedalDef, photo, photoUrl, type Param } from '../catalog';
 import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, matches, mineModels, pedalLook, type Look, type Model } from '../looks';
-import { find, isSlot, type AmpSlot, type CabSlot, type Knobs, type Rig, type Zone } from '../state';
+import { find, isSlot, pairOf, type AmpSlot, type CabSlot, type Knobs, type Rig, type Zone } from '../state';
 import { useMine } from '../library';
 import { Face, artOf } from './Face';
 import { Icon } from './Icon';
@@ -54,7 +54,11 @@ export function Editor({ engine, rig, sel, act, openMine, openIr }: { engine: En
     pick = (id) => (id === 'custom' ? openIr(sel) : act.model(sel, id));
     params = CAB_PARAMS.map((p) => ({ p, v: c.p[p.id], set: (v) => act.knob(sel, p.id, v) }));
     if (d.id !== 'custom') origin = { brand: d.brand, name: d.name, photo: d.photo, source: d.source, neural: false, noun: 'o gabinete' };
-    if (d.irs.length > 1) extra = <Choice label="Resposta" value={c.ir} options={d.irs} set={(ir) => act.patch({ [sel]: { ...c, ir } })} />;
+    const pair = pairOf(rig, sel);
+    extra = <>
+      {d.irs.length > 1 && <Choice label="Resposta" value={c.ir} options={d.irs} set={(ir) => act.patch({ [sel]: { ...c, ir } })} />}
+      {pair && pair !== c.id && <div className="choice"><span>Par do amp</span><button onClick={() => act.model(sel, pair)}>Usar {cabLook(pair).name}</button></div>}
+    </>;
   } else if (sel !== 'gate') {
     const p = find(rig, sel)!.item;
     if (isSlot(p)) return null;

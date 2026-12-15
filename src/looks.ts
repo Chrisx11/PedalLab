@@ -1,5 +1,5 @@
 import { PEDAL_ART } from './art';
-import { AMPS, AMP_KINDS, CABS, KINDS, PEDALS } from './catalog';
+import { AMPS, AMP_KINDS, CABS, CAB_KINDS, KINDS, PEDALS } from './catalog';
 import data from './captures.json';
 import type { Mine } from './library';
 
@@ -50,15 +50,7 @@ const AMP = looks({
   ...Object.fromEntries(data.amps.map((a) => [a.id, [a.short, a.group === 'Limpos' ? 'Amp limpo' : a.group === 'Crunch' ? 'Amp de crunch' : 'Amp de alto ganho', 'AMP'] as Row[string]])),
   custom: ['Captura', 'Sua captura', 'AMP'],
 });
-const CAB = looks({
-  marshall: ['Marshall 4x12', 'Gabinete fechado', 'CAB'],
-  mesa: ['Mesa 4x12', 'Gabinete fechado', 'CAB'],
-  ac30cab: ['Vox AC30 2x12', 'Gabinete aberto', 'CAB'],
-  twin: ['Fender Twin 2x12', 'Gabinete aberto', 'CAB'],
-  princeton: ['Fender Princeton 1x10', 'Gabinete aberto', 'CAB'],
-  ampeg: ['Ampeg 8x10', 'Gabinete de baixo', 'CAB'],
-  custom: ['Resposta .wav', 'Seu arquivo', 'CAB'],
-});
+const CAB = looks(Object.fromEntries(CABS.map((c) => [c.id, [c.short, c.what, 'CAB'] as Row[string]])));
 export const GATE_LOOK: Look = { id: 'gate', name: 'Gate', what: 'Redutor de ruído', tag: 'NR', shape: 'tall' };
 
 /** `name`: what the person called their own capture. */
@@ -72,7 +64,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 export const matches = (m: Model, q: string) => plain(m.find).includes(plain(q.trim()));
 export const PEDAL_MODELS: Model[] = PEDALS.filter((p) => p.id !== 'custom').sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)).map((p) => ({ id: p.id, look: PEDAL[p.id], group: p.kind, find: `${PEDAL[p.id].name} ${PEDAL[p.id].what} ${p.brand} ${p.name} ${p.kind}` }));
 export const AMP_MODELS: Model[] = AMPS.filter((a) => a.id !== 'custom').sort((a, b) => AMP_KINDS.indexOf(a.kind!) - AMP_KINDS.indexOf(b.kind!)).map((a) => ({ id: a.id, look: AMP[a.id], group: a.kind, find: `${AMP[a.id].name} ${a.brand} ${a.name}` }));
-export const CAB_MODELS: Model[] = CABS.map((c) => ({ id: c.id, look: CAB[c.id], find: `${CAB[c.id].name} ${c.brand} ${c.name}` }));
+export const CAB_MODELS: Model[] = [...CABS].sort((a, b) => CAB_KINDS.indexOf(a.kind) - CAB_KINDS.indexOf(b.kind)).map((c) => ({ id: c.id, look: CAB[c.id], group: c.kind, find: `${c.short} ${c.brand} ${c.name}` }));
 /** The person's own captures as rows of the model list, after the built-in ones. */
 export const MINE = 'Suas capturas';
 export const mineModels = (l: Mine[], kind: Mine['kind']): Model[] => l.filter((m) => m.kind === kind).map((m) => ({ id: `custom:${m.id}`, look: (kind === 'amp' ? ampLook : pedalLook)('custom', m.name), group: MINE, find: `${m.name} captura` }));

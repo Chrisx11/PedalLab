@@ -1,23 +1,28 @@
 import type { ReactNode } from 'react';
 import { D, Fit, R, T, spread, type Art, type At, type Box, type Cap } from './kit';
 
-/** Fronts of the amps and cabs, drawn after photos. Same units as the pedals; a combo is 136 by 100, a head 150 by 62. */
+/** Fronts of the amps, drawn after photos. Same units as the pedals; a combo is 136 by 100, a head 150 by 62. */
 
 const WITCH: Cap = { k: 'disc', c: '#c9ccd0', tip: '#fff' }, GOLDCAP: Cap = { k: 'disc', c: '#e3bd62', tip: '#fff' }, BLK: Cap = { k: 'flute', c: '#17181a', tip: '#fff' }, HEN: Cap = { k: 'chicken', c: '#17181b', tip: '#fff' }, ALU: Cap = { k: 'metal', c: '#cdd0d5', tip: '#15171a' }, CREAM: Cap = { k: 'flute', c: '#efe8d4', tip: '#222' };
-const tolex = (w: number, h: number, c = '#1a1b1d', r = '3.4'): Box => ({ at: [0, 0, w, h], c, m: 'case tolex', r });
-const strap = (w: number): Box => ({ at: [w / 2 - 17, -3.4, 34, 4.4], c: '#141416', m: 'strap', r: '2 2 0 0' });
+export const tolex = (w: number, h: number, c = '#1a1b1d', r = '3.4'): Box => ({ at: [0, 0, w, h], c, m: 'case tolex', r });
+export const strap = (w: number): Box => ({ at: [w / 2 - 17, -3.4, 34, 4.4], c: '#141416', m: 'strap', r: '2 2 0 0' });
 /** Grille cloth with the piping around it. `m`: weave. */
-const cloth = (at: At, m: string, c: string, pipe?: string, r = '1'): Box[] => [...(pipe ? [{ at: [at[0] - 0.9, at[1] - 0.9, at[2] + 1.8, at[3] + 1.8] as At, c: pipe, m: 'pipe', r: '1.6' }] : []), { at, c, m: `weave ${m}`, r }];
-const cones = (l: [number, number, number][], cap?: boolean) => <g className="cones">{l.map(([x, y, r]) => <g key={`${x}.${y}`} style={{ transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r={r} fill="#00000016" /><circle cx={x} cy={y} r={r * 0.96} fill="none" stroke="#0000001c" strokeWidth={r * 0.06} />{cap ? <><circle cx={x} cy={y} r={r * 0.26} fill="#8f979f" opacity={0.75} /><ellipse cx={x - r * 0.05} cy={y - r * 0.09} rx={r * 0.17} ry={r * 0.12} fill="#f4f7fa" opacity={0.7} /></> : <circle cx={x} cy={y} r={r * 0.32} fill="#00000014" />}</g>)}</g>;
+export const cloth = (at: At, m: string, c: string, pipe?: string, r = '1'): Box[] => [...(pipe ? [{ at: [at[0] - 0.9, at[1] - 0.9, at[2] + 1.8, at[3] + 1.8] as At, c: pipe, m: 'pipe', r: '1.6' }] : []), { at, c, m: `weave ${m}`, r }];
+export const cones = (l: [number, number, number][], cap?: boolean) => <g className="cones">{l.map(([x, y, r]) => <g key={`${x}.${y}`} style={{ transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r={r} fill="#00000016" /><circle cx={x} cy={y} r={r * 0.96} fill="none" stroke="#0000001c" strokeWidth={r * 0.06} />{cap ? <><circle cx={x} cy={y} r={r * 0.26} fill="#8f979f" opacity={0.75} /><ellipse cx={x - r * 0.05} cy={y - r * 0.09} rx={r * 0.17} ry={r * 0.12} fill="#f4f7fa" opacity={0.7} /></> : <circle cx={x} cy={y} r={r * 0.32} fill="#00000014" />}</g>)}</g>;
 const jacks = (x: number, y: number, n = 2) => <>{Array.from({ length: n }, (_, i) => <circle key={i} cx={x + i * 6} cy={y} r={1.7} fill="#050506" stroke="#b9bdc3" strokeWidth={0.7} />)}</>;
 const rocker = (x: number, y: number, c = '#b3141a') => <><R at={[x, y, 6.4, 6.4]} r={0.6} c="#0a0a0b" s="#000" sw={0.4} /><R at={[x + 0.8, y + 0.8, 4.8, 4.8]} r={0.4} c={c} /><R at={[x + 0.8, y + 0.8, 4.8, 2]} r={0.4} c="#ffffff3d" /></>;
 
-const FENDER = (x: number, y: number, s = 1) => <g transform={`translate(${x} ${y}) scale(${s}) rotate(-14)`}>{[['#0009', 0.6], ['#e9ecef', 0]].map(([c, d]) => <g key={c} transform={`translate(${d} ${d})`}><T x={0} y={0} s={13} f="brush" a="start" len={27} c={c as string} b={0.5}>Fender</T><D d="M-1 2.6c8-1.2 16-1 25-.2" s={c as string} w={0.9} /></g>)}</g>;
-const MARSHALL = (x: number, y: number, len: number, c = '#f7f6f0') => <g><g opacity={0.6}><T x={x + 0.7} y={y + 0.8} s={len * 0.34} f="brush" len={len} c="#000" b={0.9}>Marshall</T></g><T x={x} y={y} s={len * 0.34} f="brush" len={len} c={c} b={0.45}>Marshall</T></g>;
-const badge = (at: At, text: ReactNode, c = '#101113', s = '#dfe2e6') => <><R at={at} r={1.2} c={c} s={s} sw={0.7} />{text}</>;
-const boogie = (x: number, y: number) => badge([x, y, 25, 9], <T x={x + 12.5} y={y + 6.7} s={7} f="cooper" len={21} c="#f1f2f3">Boogie</T>);
-const PEAVEY = (x: number, y: number, len: number, c = '#e8ebef') => <g><T x={x} y={y} s={len * 0.26} f="race" len={len} c={c} k={-14}>PEAVEY</T><D d={`M${x - len * 0.46} ${y + len * 0.05}h${len * 0.8}l${len * 0.06}-${len * 0.05}`} s={c} w={len * 0.022} /></g>;
-const BUGERA = (x: number, y: number, len: number) => <g><T x={x + 0.6} y={y + 0.7} s={len * 0.36} f="swash" len={len} c="#0009" b={0.6}>Bugera</T><T x={x} y={y} s={len * 0.36} f="swash" len={len} c="#eceef1" b={0.5}>Bugera</T></g>;
+export const FENDER = (x: number, y: number, s = 1) => <g transform={`translate(${x} ${y}) scale(${s}) rotate(-14)`}>{[['#0009', 0.6], ['#e9ecef', 0]].map(([c, d]) => <g key={c} transform={`translate(${d} ${d})`}><T x={0} y={0} s={13} f="brush" a="start" len={27} c={c as string} b={0.5}>Fender</T><D d="M-1 2.6c8-1.2 16-1 25-.2" s={c as string} w={0.9} /></g>)}</g>;
+export const MARSHALL = (x: number, y: number, len: number, c = '#f7f6f0') => <g><g opacity={0.6}><T x={x + 0.7} y={y + 0.8} s={len * 0.34} f="brush" len={len} c="#000" b={0.9}>Marshall</T></g><T x={x} y={y} s={len * 0.34} f="brush" len={len} c={c} b={0.45}>Marshall</T></g>;
+export const badge = (at: At, text: ReactNode, c = '#101113', s = '#dfe2e6') => <><R at={at} r={1.2} c={c} s={s} sw={0.7} />{text}</>;
+export const boogie = (x: number, y: number) => badge([x, y, 25, 9], <T x={x + 12.5} y={y + 6.7} s={7} f="cooper" len={21} c="#f1f2f3">Boogie</T>);
+export const PEAVEY = (x: number, y: number, len: number, c = '#e8ebef') => <g><T x={x} y={y} s={len * 0.26} f="race" len={len} c={c} k={-14}>PEAVEY</T><D d={`M${x - len * 0.46} ${y + len * 0.05}h${len * 0.8}l${len * 0.06}-${len * 0.05}`} s={c} w={len * 0.022} /></g>;
+export const BUGERA = (x: number, y: number, len: number) => <g><T x={x + 0.6} y={y + 0.7} s={len * 0.36} f="swash" len={len} c="#0009" b={0.6}>Bugera</T><T x={x} y={y} s={len * 0.36} f="swash" len={len} c="#eceef1" b={0.5}>Bugera</T></g>;
+/** Centred on 75, 21.6. */
+export const JETCITY = <><circle cx={75} cy={21.6} r={14.6} fill="#e9ebee" /><circle cx={75} cy={21.6} r={13.4} fill="#16171a" /><circle cx={75} cy={21.6} r={8.6} fill="#e9ebee" /><T x={75} y={26} s={12} f="race" len={14} c="#16171a">333</T><path id="jeta" d="M64.6 21.6a10.4 10.4 0 0 1 20.8 0" fill="none" /><path id="jetb" d="M62.6 21.6a12.4 12.4 0 0 0 24.8 0" fill="none" />
+      <text fontSize={3.2} fill="#e9ebee" textAnchor="middle" style={{ fontFamily: "'Archivo Variable'", fontWeight: 800 }}><textPath href="#jeta" startOffset="50%">JET CITY</textPath></text><text fontSize={2.7} fill="#e9ebee" textAnchor="middle" style={{ fontFamily: "'Archivo Variable'", fontWeight: 800 }}><textPath href="#jetb" startOffset="50%">AMPLIFICATION</textPath></text></>;
+/** From 11, 32.6, 14 wide. */
+export const ROLAND = <><g fill="none" stroke="#eef0f2" strokeWidth={1.1} strokeLinejoin="round"><path d="M11 32.6h9.4v3.2H14.6v3.6h9M20.4 32.6h3.2v6.8M11 35.6v5.6h12.6M14 32.6v3.2" /></g><T x={17.4} y={47} s={4.6} wt={600} wd={120} len={14.6} c="#eef0f2">Roland</T></>;
 
 interface Amp { case?: Box; parts: Box[]; panel: At; pc: string; pm?: string; ink: string; cap: Cap; from: number; to: number; size?: number; dy?: number; y?: number; led?: Art['led']; ticks?: Art['ticks']; draw: ReactNode; w?: number; h?: number; handle?: boolean; names?: string[] }
 /** Six knobs on a control plate, inside a covered box. */
@@ -67,7 +72,7 @@ export const AMP_ART: Record<string, Art> = {
     panel: [5, 4, 126, 19], pc: '#222529', ink: '#eef1f4', cap: WITCH, from: 18, to: 94, led: [124, 17, 3.2], parts: cloth([6, 27.6, 124, 66], 'grid', '#24272b', '#f1f2f3'),
     draw: <>{cones([[40, 58, 27], [96, 58, 27]], true)}<R at={[6, 5, 94, 17]} r={0.6} s="#8e959d" sw={0.5} /><R at={[102, 5.4, 27, 6.6]} c="#dfe3e7" /><T x={115.5} y={10.4} s={4.6} wt={800} wd={85} len={24} c="#15171a">JAZZ CHORUS-120</T>
       {Array.from({ length: 8 }, (_, i) => [2.4, 133.6].map((x) => <circle key={`${x}${i}`} cx={x} cy={10 + i * 11.6} r={0.7} fill="#d1ad5a" />))}
-      <g fill="none" stroke="#eef0f2" strokeWidth={1.1} strokeLinejoin="round"><path d="M11 32.6h9.4v3.2H14.6v3.6h9M20.4 32.6h3.2v6.8M11 35.6v5.6h12.6M14 32.6v3.2" /></g><T x={17.4} y={47} s={4.6} wt={600} wd={120} len={14.6} c="#eef0f2">Roland</T></>,
+      {ROLAND}</>,
   }),
   jcm800: marshall(<><T x={27} y={50} s={5} a="start" wt={600} wd={110} k={-12} len={21}>JCM 800</T><T x={27} y={54.4} s={2.9} a="start" wt={600} wd={110} k={-12} len={21}>LEAD SERIES</T></>),
   jcm900: marshall(<><T x={27} y={50} s={5} a="start" wt={600} wd={110} k={-12} len={21}>JCM 900</T><T x={27} y={54.4} s={2.9} a="start" wt={600} wd={110} k={-12} len={22}>DUAL REVERB</T></>),
@@ -104,8 +109,7 @@ export const AMP_ART: Record<string, Art> = {
   }),
   slo: metal({ pc: '#141518', ink: '#f2f3f5', grille: 'plain', gc: '#1a1b1d', draw: <><T x={75} y={27} s={14} f="dots" len={66} c="#e6e8eb">soldano</T>{rocker(8, 46)}<T x={17} y={50.4} s={2.9} a="start" wt={700} len={17}>SUPER LEAD</T><T x={17} y={54.2} s={2.9} a="start" wt={700} len={17}>OVERDRIVE</T></>, from: 46 }),
   jet: metal({
-    pc: '#16171a', ink: '#f2f3f5', grille: 'plain', gc: '#1d2c57', pipe: '#e9ebee', cap: BLK, draw: <><D d="M6 21.6h138" s="#dfe3ea" w={0.5} /><circle cx={75} cy={21.6} r={14.6} fill="#e9ebee" /><circle cx={75} cy={21.6} r={13.4} fill="#16171a" /><circle cx={75} cy={21.6} r={8.6} fill="#e9ebee" /><T x={75} y={26} s={12} f="race" len={14} c="#16171a">333</T><path id="jeta" d="M64.6 21.6a10.4 10.4 0 0 1 20.8 0" fill="none" /><path id="jetb" d="M62.6 21.6a12.4 12.4 0 0 0 24.8 0" fill="none" />
-      <text fontSize={3.2} fill="#e9ebee" textAnchor="middle" style={{ fontFamily: "'Archivo Variable'", fontWeight: 800 }}><textPath href="#jeta" startOffset="50%">JET CITY</textPath></text><text fontSize={2.7} fill="#e9ebee" textAnchor="middle" style={{ fontFamily: "'Archivo Variable'", fontWeight: 800 }}><textPath href="#jetb" startOffset="50%">AMPLIFICATION</textPath></text><T x={19} y={52} s={4} wt={700} len={25}>JET CITY 100</T></>, from: 46,
+    pc: '#16171a', ink: '#f2f3f5', grille: 'plain', gc: '#1d2c57', pipe: '#e9ebee', cap: BLK, draw: <><D d="M6 21.6h138" s="#dfe3ea" w={0.5} />{JETCITY}<T x={19} y={52} s={4} wt={700} len={25}>JET CITY 100</T></>, from: 46,
   }),
   splawn: metal({ pc: '#ddd2ae', ink: '#17130a', grille: 'plain', gc: '#1b1c1e', pipe: '#e8dfc4', cap: GOLDCAP, draw: <><g opacity={0.7}><T x={75.8} y={28} s={19} f="oleo" len={48} c="#000" b={0.8}>Splawn</T></g><T x={75} y={27} s={19} f="oleo" len={48} c="#f7f5ee">Splawn</T>{rocker(8, 46)}{rocker(16.4, 46, '#17181a')}<T x={26} y={52} s={4} a="start" wt={800} len={15}>PRO MOD</T></>, from: 50 }),
   kong: metal({ pc: '#141518', ink: '#f2f3f5', grille: 'mesh', gc: '#1b1c1f', cap: BLK, draw: <>{badge([52, 13, 46, 17], <><T x={75} y={22.6} s={8.4} f="western" len={41} c="#f4f5f6">CERIATONE</T><T x={75} y={27.6} s={3.2} f="western" len={31} c="#f4f5f6">AMPLIFICATION</T></>)}<T x={19} y={52} s={4.2} f="western" len={24}>KING KONG</T></>, from: 46 }),
@@ -134,24 +138,6 @@ export const AMP_ART: Record<string, Art> = {
   }),
   yerasov: metal({ pc: '#17181b', ink: '#eef0f3', cap: ALU, gc: '#17181b', draw: <><T x={75} y={22} s={11} f="roman" len={64} c="#eef0f3" b={0.5}>YERASOV</T><T x={75} y={32} s={6.6} f="gothic" len={42} c="#c8ccd2">Meshuggah</T>{rocker(8, 46)}{rocker(16.4, 46, '#2b2d31')}</> }),
   drift: metal({ pc: '#17181b', ink: '#eef0f3', cap: BLK, grille: 'curtain', gc: '#7a1fae', pipe: '#0b0b0c', draw: <>{badge([52, 15, 46, 11], <T x={75} y={22.8} s={7} f="western" len={40} c="#f1eef6">DRIFTWOOD</T>)}{rocker(8, 46)}<T x={17} y={50.2} s={3} a="start" f="roman" len={16} b={0.15}>PURPLE</T><T x={17} y={54.4} s={3} a="start" f="roman" len={21} b={0.15}>NIGHTMARE</T></>, from: 50 }),
-};
-
-/** Cabs have no knobs, so ours stand beside them instead of on them. */
-const CTRL: Cap = { k: 'flat', c: '#1c1d20', tip: '#fff' };
-function cab(w: number, h: number, boxes: Box[], draw: ReactNode): Art {
-  const t = Math.max(0, (70 - h) / 2);
-  return { w: w + 32, h: Math.max(h, 70), ink: '#f5f4ef', label: '#e9ecf0', cap: CTRL, ticks: 'arc', boxes: t ? boxes.map((b) => ({ ...b, at: [b.at[0], b.at[1] + t, b.at[2], b.at[3]] as At })) : boxes, draw: t ? <g transform={`translate(0 ${t})`}>{draw}</g> : draw, knobs: [-28, 0, 28].map((d) => [w + 17, Math.max(h, 70) / 2 - 4 + d * Math.min(1, Math.max(h, 70) / 90), 14.5, 11.2]) };
-}
-const QUAD = (w: number, h: number): [number, number, number][] => [[w * 0.28, h * 0.28, w * 0.2], [w * 0.72, h * 0.28, w * 0.2], [w * 0.28, h * 0.72, w * 0.2], [w * 0.72, h * 0.72, w * 0.2]];
-const corners = (w: number, h: number): Box[] => ([[0, 0, '3 0 5 0'], [w - 6, 0, '0 3 0 5'], [0, h - 6, '0 5 0 3'], [w - 6, h - 6, '5 0 3 0']] as [number, number, string][]).map(([x, y, r]) => ({ at: [x, y, 6, 6], c: '#141517', m: 'corner', r }));
-export const CAB_ART: Record<string, Art> = {
-  marshall: cab(98, 98, [tolex(98, 98), ...cloth([5, 5, 88, 88], 'plain', '#1d1e20', '#eee9da'), ...corners(98, 98)], <>{cones(QUAD(98, 98))}{MARSHALL(49, 53, 48)}</>),
-  mesa: cab(98, 98, [tolex(98, 98), ...cloth([5, 5, 88, 88], 'basket', '#3b3a37'), ...corners(98, 98)], <>{cones(QUAD(98, 98))}{badge([9, 9, 30, 9.6], <><T x={24} y={14.4} s={5.6} f="western" len={24} c="#f1f2f3">MESA</T><T x={24} y={17.4} s={2.4} len={22} c="#f1f2f3">ENGINEERING</T></>)}</>),
-  ac30cab: cab(116, 84, [tolex(116, 84), { at: [4, 24, 108, 1.2], c: '#d8b24a', m: 'pipe', r: '0' }, ...cloth([6, 27.4, 104, 51.6], 'diamond', '#7b3324', '#ece4d0')], <>{cones([[34, 53, 22], [82, 53, 22]])}<T x={19.6} y={19} s={13} f="didone" len={26} c="#3d2a06" b={1.1}>VOX</T><T x={19.2} y={18.6} s={13} f="didone" len={26} c="#e4c064" b={0.3}>VOX</T></>),
-  twin: cab(116, 84, [tolex(116, 84, '#d3c9ae'), ...cloth([5, 5, 106, 74], 'wheat', '#ad8a4e')], <>{cones([[33, 44, 23], [83, 44, 23]])}{FENDER(12, 25)}</>),
-  princeton: cab(98, 80, [tolex(98, 80), ...cloth([5, 5, 88, 70], 'silver', '#a9abac')], <>{cones([[49, 42, 27]])}{FENDER(11, 24, 0.9)}</>),
-  ampeg: cab(58, 100, [tolex(58, 100), ...cloth([3.6, 3.6, 50.8, 92.8], 'grid', '#26363a', '#eceeec')], <>{cones(spread(4, 15.4, 84.6).flatMap((y) => [[17, y, 10.6], [41, y, 10.6]] as [number, number, number][]))}<R at={[6, 6, 11, 12.6]} c="#ece8d8" /><circle cx={11.5} cy={11.2} r={4} fill="none" stroke="#17181a" strokeWidth={0.8} /><circle cx={11.5} cy={11.2} r={1.9} fill="none" stroke="#17181a" strokeWidth={0.8} /><D d="M15.2 8v6.6" s="#17181a" w={0.8} /><T x={11.5} y={17.8} s={2.4} f="brush" c="#17181a">Ampeg</T><R at={[42, 90, 10, 3.6]} c="#111" s="#eceeec" sw={0.4} /><T x={47} y={92.7} s={2.3} c="#eceeec">CLASSIC</T></>),
-  custom: cab(98, 90, [tolex(98, 90, '#1d1f24'), ...cloth([5, 5, 88, 80], 'basket', '#3a3f48', '#9aa1ab')], <>{cones([[49, 45, 32]])}<T x={49} y={48} s={6} f="wide" c="#e8ecf5">IR .WAV</T></>),
 };
 
 /** An imported capture: a head of no brand, with the name the person gave it. */

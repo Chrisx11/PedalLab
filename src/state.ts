@@ -31,6 +31,21 @@ export const find = (r: Lines, id: string): { zone: Zone; index: number; item: I
 /** Change the chain; `f` gets copies of the lines and may edit them in place. */
 export const relay = (r: Rig, f: (l: Lines) => void): Rig => { const l: Lines = { pre: [...r.pre], a: [...r.a], b: [...r.b], post: [...r.post] }; f(l); return { ...r, ...l }; };
 
+/** The amp whose sound reaches a cab: the one of the same letter, or the other when only that one is in the chain. */
+const feeder = (r: Rig, cab: CabSlot): AmpSlot => {
+  const [own, other]: AmpSlot[] = cab === 'cabA' ? ['ampA', 'ampB'] : ['ampB', 'ampA'];
+  return find(r, cab) && !find(r, own) && find(r, other) ? other : own;
+};
+/** The cab that comes with the amp feeding this one; none for an imported capture. */
+export const pairOf = (r: Rig, cab: CabSlot): string | null => { const { id } = r[feeder(r, cab)]; return id === 'custom' ? null : ampDef(id).cab; };
+const CAB_SLOTS: CabSlot[] = ['cabA', 'cabB'];
+/** Put a model in the place of an amp. Its own cab comes along, keeping the knobs; another one can be picked afterwards. */
+export const withAmp = (r: Rig, slot: AmpSlot, amp: Amp): Rig => {
+  const n: Rig = { ...r, [slot]: { ...amp, p: r[slot].p } };
+  for (const s of CAB_SLOTS) { const id = feeder(n, s) === slot && pairOf(n, s); if (id && id !== n[s].id) n[s] = { ...mkCab(id), p: n[s].p }; }
+  return n;
+};
+
 /** The four classic layouts, from the pedals that go before the amp and the ones that go after. */
 export const lay = (routing: Routing, front: Pedal[], back: Pedal[]): Lines & { split: boolean } => ({
   serie: { split: false, pre: [...front, ...back, 'ampA', 'cabA'] as Item[], a: [], b: [], post: [] },
@@ -52,7 +67,10 @@ export const arrange = (r: Rig, routing: Routing): Rig => {
   for (const x of itemsOf(r)) if (isSlot(x)) past ||= x === 'ampA' || x === 'ampB'; else (past ? back : front).push(x);
   // coming from "everything in front": modulation and ambience at the end of the row go after the amp
   if (!back.length) while (front.length && /^(Mod|Amb)/.test(pedalDef(front[front.length - 1].id).kind)) back.unshift(front.pop()!);
-  return { ...r, ...lay(routing, front, back) };
+  const n: Rig = { ...r, ...lay(routing, front, back) };
+  // a cab that was the pair of its amp stays so when another amp starts feeding it
+  for (const s of CAB_SLOTS) { const was = pairOf(r, s), id = pairOf(n, s); if (id && id !== was && r[s].id === was) n[s] = { ...mkCab(id), p: r[s].p }; }
+  return n;
 };
 
 let seq = 0;
@@ -65,7 +83,7 @@ export const mkCab = (id: string, ir?: string, p?: Knobs): Cab => ({ id, ir: ir 
 
 type Sketch = Partial<Omit<Rig, keyof Lines | 'split'>> & Pick<Rig, 'name' | 'ampA' | 'cabA'> & { routing?: Routing; pre?: Pedal[]; post?: Pedal[] };
 const rig = ({ routing = 'loop', pre = [], post = [], ...r }: Sketch): Rig => ({
-  gate: 0, riff: 'brit', ampB: mkAmp('jc120'), cabB: mkCab('twin'), ...r, ...lay(routing, pre, post),
+  gate: 0, riff: 'brit', ampB: mkAmp('jc120'), cabB: mkCab('jc120cab'), ...r, ...lay(routing, pre, post),
 });
 
 export const PRESETS: { name: string; style: string; about: string; make: () => Rig }[] = [
@@ -75,28 +93,28 @@ export const PRESETS: { name: string; style: string; about: string; make: () => 
     ampA: mkAmp('jcm800'), cabA: mkCab('marshall') }) },
   { name: 'Limpo anos 80', style: 'Limpo', about: 'Compressor, chorus e muito brilho', make: () => rig({ name: 'Limpo anos 80', riff: 'smooth',
     pre: [mkPedal('dyna'), mkPedal('ce2', { rate: 2.5, depth: 5.5 })], post: [mkPedal('dd3', { level: 3 }), mkPedal('rv2', { level: 3.5, mode: 6 })],
-    ampA: mkAmp('jc120'), cabA: mkCab('twin') }) },
+    ampA: mkAmp('jc120'), cabA: mkCab('jc120cab') }) },
   { name: 'Blues de bar', style: 'Blues', about: 'Tube Screamer em um Deluxe Reverb com reverb de mola', make: () => rig({ name: 'Blues de bar', riff: 'mayer', routing: 'serie',
     pre: [mkPedal('ts808', { drive: 4, level: 6 })], post: [mkPedal('tr2', { depth: 4 }, false), mkPedal('rv2', { level: 2.5, mode: 9 })],
-    ampA: mkAmp('deluxe', undefined, { gain: 6 }), cabA: mkCab('princeton') }) },
+    ampA: mkAmp('deluxe', undefined, { gain: 6 }), cabA: mkCab('deluxecab') }) },
   { name: 'Psicodelia 1968', style: 'Fuzz', about: 'Fuzz Face e phaser em um Twin Reverb, com wah à espera', make: () => rig({ name: 'Psicodelia 1968', riff: 'cream', routing: 'serie',
     pre: [mkPedal('wah2', { pos: 6 }, false), mkPedal('ff'), mkPedal('p90')], post: [mkPedal('cc', { mix: 4, delay: 5 })],
     ampA: mkAmp('twin'), cabA: mkCab('twin') }) },
   { name: 'Sino britânico', style: 'Crunch', about: 'Klon Centaur em um AC15', make: () => rig({ name: 'Sino britânico', riff: 'brit',
     pre: [mkPedal('klon')], post: [mkPedal('tr2', { rate: 4, depth: 4 }), mkPedal('rv2', { level: 2.5, mode: 9 })],
-    ampA: mkAmp('ac15'), cabA: mkCab('ac30cab') }) },
+    ampA: mkAmp('ac15'), cabA: mkCab('ac15cab') }) },
   { name: 'Garagem 1991', style: 'Grunge', about: 'DS-1 e chorus, sem cerimônia', make: () => rig({ name: 'Garagem 1991', riff: 'progression', routing: 'serie',
     pre: [mkPedal('ds1', { dist: 5, tone: 4.5 }), mkPedal('ce2', { depth: 5 })], post: [mkPedal('rv2', { level: 1.5, mode: 1 })],
     ampA: mkAmp('twin', 'n'), cabA: mkCab('marshall', 'q') }) },
   { name: 'Shoegaze', style: 'Ambiente', about: 'Big Muff em dois amps, eco e hall', make: () => rig({ name: 'Shoegaze', riff: 'celestial', routing: 'estereo',
     pre: [mkPedal('muff', { tone: 4.5 })], post: [mkPedal('ce2', { rate: 1.5, depth: 6 }), mkPedal('dd3', { level: 5, fback: 5, time: 4 }), mkPedal('rv2', { level: 6, time: 8, mode: 4 })],
-    ampA: mkAmp('ac15', undefined, { master: 6.5 }), cabA: mkCab('ac30cab'), ampB: mkAmp('jc120', undefined, { master: 2.2 }), cabB: mkCab('twin') }) },
+    ampA: mkAmp('ac15', undefined, { master: 6.5 }), cabA: mkCab('ac15cab'), ampB: mkAmp('jc120', undefined, { master: 2.2 }), cabB: mkCab('jc120cab') }) },
   { name: 'Lead wet/dry', style: 'Solo', about: 'Solo seco de um lado, efeitos do outro', make: () => rig({ name: 'Lead wet/dry', riff: 'lead', routing: 'wetdry', gate: 2,
     pre: [mkPedal('ts808', { drive: 5 })], post: [mkPedal('ce2', { rate: 1.5 }), mkPedal('dd3', { level: 5, fback: 5, time: 4 }), mkPedal('rv2', { level: 4, mode: 6 })],
-    ampA: mkAmp('mark4'), cabA: mkCab('mesa', undefined, { level: 6.5 }), cabB: mkCab('marshall', undefined, { level: 3.5 }) }) },
+    ampA: mkAmp('mark4'), cabA: mkCab('mark4cab', undefined, { level: 6.5 }), cabB: mkCab('marshall', undefined, { level: 3.5 }) }) },
   { name: 'Metal moderno', style: 'Metal', about: 'Tube Screamer apertando o 6505+', make: () => rig({ name: 'Metal moderno', riff: 'metalcore', gate: 5,
     pre: [mkPedal('ts808', { drive: 1, tone: 6, level: 7 })], post: [mkPedal('rv2', { level: 1, mode: 1 }, false)],
-    ampA: mkAmp('p6505', 'r', { gain: 4 }), cabA: mkCab('mesa') }) },
+    ampA: mkAmp('p6505', 'r', { gain: 4 }), cabA: mkCab('p6505cab') }) },
   { name: 'Motosserra sueca', style: 'Death', about: 'HM-2 no talo', make: () => rig({ name: 'Motosserra sueca', riff: 'decapitated', gate: 5,
     pre: [mkPedal('hm2b')], ampA: mkAmp('p6505', 'g', { gain: 3 }), cabA: mkCab('marshall') }) },
 ];
@@ -134,7 +152,7 @@ export function sanitize(raw: unknown): Rig | null {
     name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 40) : 'Sem nome',
     ...lines,
     gate: num(r.gate, 0), riff: RIFFS.some((x) => x.id === r.riff) ? r.riff : 'brit',
-    ampA: amp(r.ampA, 'deluxe'), ampB: amp(r.ampB, 'jc120'), cabA: cab(r.cabA, 'marshall'), cabB: cab(r.cabB, 'twin'),
+    ampA: amp(r.ampA, 'deluxe'), ampB: amp(r.ampB, 'jc120'), cabA: cab(r.cabA, 'marshall'), cabB: cab(r.cabB, 'jc120cab'),
   };
 }
 

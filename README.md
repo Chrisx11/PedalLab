@@ -21,7 +21,7 @@ Para refazer a coleção a partir das bibliotecas originais, veja o começo de `
 
 ## Onde mexer
 
-- `src/catalog.ts`: pedais, amps, gabinetes, riffs e linhas de sinal
+- `src/catalog.ts`: pedais, amps, gabinetes, riffs e linhas de sinal; o campo `cab` de cada amp diz qual gabinete vem com ele
 - `tools/captures.mjs`: quais capturas da comunidade entram, com nome e desenho; gera `src/captures.json`
 - `src/library.ts`: capturas importadas pelo usuário
 - `src/looks.ts`: nome e família de cada modelo na tela

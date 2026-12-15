@@ -31,14 +31,14 @@ const ICON: Record<Routing, string> = {
   wetdry: 'M2 10h26M14 6v8M28 10l8-6h22M28 10l8 6h22M46 12v8', estereo: 'M2 10h20l8-6h14l8 6M22 10l8 6h14l8-6h6M14 6v8',
 };
 
-const IMPORT = 'import';
+const IMPORT = 'import', CAPTURE = 'Importar captura…';
 /** Options of a model picker, under their families. `now` is what is loaded, which may be a capture this browser does not have. */
-function Options({ models, now, name }: { models: Model[]; now: string; name?: string }) {
+function Options({ models, now, name, more }: { models: Model[]; now: string; name?: string; more: string }) {
   const groups = [...new Set(models.map((m) => m.group!))];
   return <>
     {!models.some((m) => m.id === now) && <option value={now}>{name ?? 'Captura ausente'}</option>}
-    {groups.map((k) => <optgroup key={k} label={k}>{models.filter((m) => m.group === k).map((m) => <option key={m.id} value={m.id}>{m.look.name}</option>)}</optgroup>)}
-    <option value={IMPORT}>Importar captura…</option>
+    {groups.map((k) => <optgroup key={k} label={k}>{models.filter((m) => m.group === k).map((m) => <option key={m.id} value={m.id}>{m.id === 'custom' ? more : m.look.name}</option>)}</optgroup>)}
+    {more === CAPTURE && <option value={IMPORT}>{more}</option>}
   </>;
 }
 const nowOf = (x: { id: string; voice: string }) => (x.id === 'custom' ? `custom:${x.voice}` : x.id);
@@ -59,7 +59,7 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
       <button className="pill" aria-pressed={p.on} onClick={() => act.toggle(p.uid)} aria-label={`${p.on ? 'Desligar' : 'Ligar'} ${look.name}`}>{p.on ? 'ON' : 'OFF'}</button>
       <button className="grab" onPointerDown={(e) => grab(e, p.uid)} onClick={(e) => { if (e.detail === 0) setSel(p.uid); }} aria-label={`Editar ${look.name}`}><Tile tag={look.tag} shape={look.shape} off={!p.on} /></button>
       <select id={`m-${p.uid}`} value={nowOf(p)} onChange={(e) => { setSel(p.uid); if (e.target.value === IMPORT) openMine(p.uid); else act.swap(p.uid, e.target.value); }} aria-label="Modelo do pedal">
-        <Options models={[...PEDAL_MODELS, ...mineModels(mine, 'pedal')]} now={nowOf(p)} name={p.file} />
+        <Options models={[...PEDAL_MODELS, ...mineModels(mine, 'pedal')]} now={nowOf(p)} name={p.file} more={CAPTURE} />
       </select>
     </>;
   };
@@ -70,7 +70,7 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
       <span className="pill fixed">{amp ? 'AMP' : 'CAB'} {letter}</span>
       <button className="grab" onPointerDown={(e) => grab(e, slot)} onClick={(e) => { if (e.detail === 0) setSel(slot); }} aria-label={`Editar ${kind} ${letter}`}><Tile tag={amp ? 'AMP' : 'CAB'} /></button>
       <select id={`m-${slot}`} value={now} onChange={(e) => pick(e.target.value)} aria-label={`Modelo do ${kind} ${letter}`}>
-        {amp ? <Options models={[...AMP_MODELS, ...mineModels(mine, 'amp')]} now={now} name={rig[slot].file} /> : CAB_MODELS.map((m) => <option key={m.id} value={m.id}>{m.id === 'custom' ? 'Abrir IR…' : m.look.name}</option>)}
+        {amp ? <Options models={[...AMP_MODELS, ...mineModels(mine, 'amp')]} now={now} name={rig[slot].file} more={CAPTURE} /> : <Options models={CAB_MODELS} now={now} more="Abrir IR…" />}
       </select>
     </>;
   };

@@ -172,7 +172,7 @@ export const KINDS: PedalKind[] = ['Dinâmica', 'Drive', 'Fuzz e distorção', '
 
 export type AmpKind = 'Limpos' | 'Crunch' | 'Alto ganho';
 export const AMP_KINDS: AmpKind[] = ['Limpos', 'Crunch', 'Alto ganho'];
-export interface AmpDef { id: string; brand: string; name: string; kind?: AmpKind; head?: boolean; voices: Voice[]; cab: string; source: string; about: string }
+export interface AmpDef { id: string; brand: string; name: string; kind?: AmpKind; head?: boolean; voices: Voice[]; /** The cab that comes with it. */ cab: string; source: string; about: string }
 
 export const AMP_PARAMS: Param[] = [P('gain', 'Gain'), P('bass', 'Bass'), P('mid', 'Middle'), P('treble', 'Treble'), P('presence', 'Presence'), P('master', 'Master')];
 
@@ -192,19 +192,19 @@ export const PEDALS: PedalDef[] = [
 ];
 
 const OWN_AMPS: AmpDef[] = [
-  { id: 'deluxe', kind: 'Limpos', brand: 'Fender', name: 'Deluxe Reverb', cab: 'princeton', voices: [{ id: 'v', label: 'Vibrato', nam: 'deluxe' }],
+  { id: 'deluxe', kind: 'Limpos', brand: 'Fender', name: 'Deluxe Reverb', cab: 'deluxecab', voices: [{ id: 'v', label: 'Vibrato', nam: 'deluxe' }],
     source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Limpo com brilho e um crunch doce quando aperta. A tela em branco para pedais.' },
   { id: 'twin', kind: 'Limpos', brand: 'Fender', name: 'Twin Reverb', cab: 'twin', voices: [{ id: 'v', label: 'Vibrato Bright', nam: 'twin-vibrato' }, { id: 'n', label: 'Normal Bright', nam: 'twin-normal' }],
     source: 'Capturas neurais de um Fender Twin, por Tim R.', about: 'Muito volume limpo e estalado. Aceita qualquer fuzz na frente.' },
-  { id: 'ac15', kind: 'Crunch', brand: 'Vox', name: 'AC15', cab: 'ac30cab', voices: [{ id: 't', label: 'Top Boost', nam: 'ac15-top' }, { id: 'c', label: 'Alternativo', nam: 'ac15-crunch' }],
+  { id: 'ac15', kind: 'Crunch', brand: 'Vox', name: 'AC15', cab: 'ac15cab', voices: [{ id: 't', label: 'Top Boost', nam: 'ac15-top' }, { id: 'c', label: 'Alternativo', nam: 'ac15-crunch' }],
     source: 'Capturas neurais de um Vox AC15, por Phillipe P.', about: 'O sino britânico: agudo que canta e médio que rosna.' },
-  { id: 'jc120', kind: 'Limpos', brand: 'Roland', name: 'JC-120 Jazz Chorus', cab: 'twin', voices: [{ id: 'c', label: 'Limpo', nam: 'jc120' }],
+  { id: 'jc120', kind: 'Limpos', brand: 'Roland', name: 'JC-120 Jazz Chorus', cab: 'jc120cab', voices: [{ id: 'c', label: 'Limpo', nam: 'jc120' }],
     source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Transistorizado e cristalino. Junte um chorus e está em 1984.' },
   { id: 'jcm800', kind: 'Alto ganho', brand: 'Marshall', name: 'JCM800', head: true, cab: 'marshall', voices: [{ id: 'l', label: 'Lead', nam: 'jcm800' }],
     source: 'Captura neural NAM A2, biblioteca TONE3000.', about: 'Rock em forma de cabeçote. Com um SD-1 na frente, vira hard rock.' },
-  { id: 'mark4', kind: 'Alto ganho', brand: 'Mesa/Boogie', name: 'Mark IV', cab: 'mesa', voices: [{ id: 'l', label: 'Lead', nam: 'mark4' }],
+  { id: 'mark4', kind: 'Alto ganho', brand: 'Mesa/Boogie', name: 'Mark IV', cab: 'mark4cab', voices: [{ id: 'l', label: 'Lead', nam: 'mark4' }],
     source: 'Captura neural de um Mesa Mark IV, por Roman A.', about: 'Lead líquido e base apertada, com médios que furam a mixagem.' },
-  { id: 'p6505', kind: 'Alto ganho', brand: 'Peavey', name: '6505+', cab: 'mesa', voices: [{ id: 'r', label: 'Vermelho', nam: 'p6505-red' }, { id: 'g', label: 'Verde', nam: 'p6505-green' }],
+  { id: 'p6505', kind: 'Alto ganho', brand: 'Peavey', name: '6505+', cab: 'p6505cab', voices: [{ id: 'r', label: 'Vermelho', nam: 'p6505-red' }, { id: 'g', label: 'Verde', nam: 'p6505-green' }],
     source: 'Capturas neurais de um Peavey 6505+, por Helga B. A foto é do combo 112.', about: 'O padrão do metal moderno. Aperte com um Tube Screamer e ligue o gate.' },
 ];
 export const AMPS: AmpDef[] = [
@@ -213,7 +213,9 @@ export const AMPS: AmpDef[] = [
   { id: 'custom', brand: 'Seu arquivo', name: 'Captura', cab: 'marshall', voices: [], source: 'Captura importada por você. Fica salva neste navegador.', about: 'O Gain muda quanto sinal entra na captura.' },
 ];
 
-export interface CabDef { id: string; brand: string; name: string; photo: string; irs: { id: string; label: string; file: string }[]; source: string; about: string }
+export type CabKind = 'Um falante' | 'Dois falantes' | 'Quatro falantes' | 'Baixo' | 'Seu arquivo';
+export const CAB_KINDS: CabKind[] = ['Um falante', 'Dois falantes', 'Quatro falantes', 'Baixo', 'Seu arquivo'];
+export interface CabDef { id: string; brand: string; name: string; short: string; kind: CabKind; what: string; photo: string; irs: { id: string; label: string; file: string }[]; source: string; about: string }
 
 export const lowCut = (v: number) => 20 * Math.pow(15, v / 10);
 export const highCut = (v: number) => 2500 * Math.pow(7.2, v / 10);
@@ -223,21 +225,65 @@ export const CAB_PARAMS: Param[] = [
   P('level', 'Volume'),
 ];
 
-export const CABS: CabDef[] = [
-  { id: 'marshall', brand: 'Marshall', name: '4x12', photo: 'marshallcab', irs: [{ id: 'v', label: 'Celestion G12 Vintage', file: 'celestion' }, { id: 'm', label: 'Marshall', file: 'gx-marshall' }, { id: 'q', label: '4x12 genérico', file: 'gx-4x12' }],
+const OWN_CABS: CabDef[] = [
+  { id: 'marshall', brand: 'Marshall', name: '4x12', short: 'Marshall 4x12', kind: 'Quatro falantes', what: 'Gabinete fechado', photo: 'marshallcab', irs: [{ id: 'v', label: 'Celestion G12 Vintage', file: 'celestion' }, { id: 'm', label: 'Marshall', file: 'gx-marshall' }, { id: 'q', label: '4x12 genérico', file: 'gx-4x12' }],
     source: 'Respostas da TONE3000 (Celestion) e do Guitarix.', about: 'Quatro falantes fechados: grave firme e médio na cara.' },
-  { id: 'mesa', brand: 'Mesa/Boogie', name: 'Mesa 4x12', photo: 'mesacab', irs: [{ id: 'o', label: 'Mesa 4x12 OS', file: 'mesa' }, { id: 'm', label: 'Mesa (Guitarix)', file: 'gx-mesa' }, { id: 'h', label: 'Alto ganho', file: 'gx-highgain' }],
+  { id: 'mesa', brand: 'Mesa/Boogie', name: 'Mesa 4x12', short: 'Mesa 4x12', kind: 'Quatro falantes', what: 'Gabinete fechado', photo: 'mesacab', irs: [{ id: 'o', label: 'Mesa 4x12 OS', file: 'mesa' }, { id: 'm', label: 'Mesa (Guitarix)', file: 'gx-mesa' }, { id: 'h', label: 'Alto ganho', file: 'gx-highgain' }],
     source: 'Respostas da TONE3000 e do Guitarix. A foto é de um Widebody 1x12; a resposta principal é de um 4x12.', about: 'Grave enorme e agudo controlado para alto ganho.' },
-  { id: 'ac30cab', brand: 'Vox', name: 'AC30 2x12', photo: 'ac30cab', irs: [{ id: 'a', label: 'AC30', file: 'gx-ac30' }, { id: 'd', label: '2x12 genérico', file: 'gx-2x12' }],
+  { id: 'ac30cab', brand: 'Vox', name: 'AC30 2x12', short: 'Vox AC30 2x12', kind: 'Dois falantes', what: 'Gabinete aberto', photo: 'ac30cab', irs: [{ id: 'a', label: 'AC30', file: 'gx-ac30' }, { id: 'd', label: '2x12 genérico', file: 'gx-2x12' }],
     source: 'Respostas do projeto Guitarix.', about: 'Aberto atrás, com médio-agudo que salta.' },
-  { id: 'twin', brand: 'Fender', name: 'Twin 2x12', photo: 'twin', irs: [{ id: 't', label: 'Twin', file: 'gx-twin' }, { id: 'd', label: '2x12 genérico', file: 'gx-2x12' }],
+  { id: 'twin', brand: 'Fender', name: 'Twin 2x12', short: 'Fender Twin 2x12', kind: 'Dois falantes', what: 'Gabinete aberto', photo: 'twin', irs: [{ id: 't', label: 'Twin', file: 'gx-twin' }, { id: 'd', label: '2x12 genérico', file: 'gx-2x12' }],
     source: 'Respostas do projeto Guitarix.', about: 'Largo, limpo e com muito ar.' },
-  { id: 'princeton', brand: 'Fender', name: 'Princeton', photo: 'princeton', irs: [{ id: 'p', label: 'Princeton', file: 'gx-princeton' }, { id: 'e', label: 'Eminence Governor', file: 'eminence' }],
+  { id: 'princeton', brand: 'Fender', name: 'Princeton', short: 'Fender Princeton 1x10', kind: 'Um falante', what: 'Gabinete aberto', photo: 'princeton', irs: [{ id: 'p', label: 'Princeton', file: 'gx-princeton' }, { id: 'e', label: 'Eminence Governor', file: 'eminence' }],
     source: 'Respostas do Guitarix e da TONE3000.', about: 'Pequeno e focado. Grava lindo.' },
-  { id: 'ampeg', brand: 'Ampeg', name: 'Classic 8x10', photo: 'ampegcab', irs: [{ id: 'a', label: 'Ampeg 8x10', file: 'ampeg' }, { id: 'q', label: '1x15 genérico', file: 'gx-1x15' }],
+  { id: 'ampeg', brand: 'Ampeg', name: 'Classic 8x10', short: 'Ampeg 8x10', kind: 'Baixo', what: 'Gabinete de baixo', photo: 'ampegcab', irs: [{ id: 'a', label: 'Ampeg 8x10', file: 'ampeg' }, { id: 'q', label: '1x15 genérico', file: 'gx-1x15' }],
     source: 'Respostas da TONE3000 e do Guitarix.', about: 'A geladeira dos baixistas. Com guitarra afinada baixa, vira peso puro.' },
-  { id: 'custom', brand: 'Seu arquivo', name: 'Resposta .wav', photo: '', irs: [{ id: 'f', label: 'Arquivo', file: '' }],
+  { id: 'custom', brand: 'Seu arquivo', name: 'Resposta .wav', short: 'Resposta .wav', kind: 'Seu arquivo', what: 'Seu arquivo', photo: '', irs: [{ id: 'f', label: 'Arquivo', file: '' }],
     source: 'Resposta carregada por você. Fica na memória até fechar a página.', about: 'Use qualquer impulse response em WAV.' },
+];
+
+/** Cabs that share the responses above: id, brand, name, name on screen, speakers, closed or open, photo, responses, about. The first response is the one it starts with. */
+const MORE: [string, string, string, string, 1 | 2 | 4, 'f' | 'o', string, string, string][] = [
+  ['deluxecab', 'Fender', 'Deluxe Reverb 1x12', 'Fender Deluxe 1x12', 1, 'o', 'deluxe', 'gx-princeton eminence gx-twin', 'O falante do próprio combo: doce, com agudo macio.'],
+  ['bjrcab', 'Fender', 'Blues Junior 1x12', 'Fender Blues Junior 1x12', 1, 'o', '', 'eminence gx-princeton', 'Combo pequeno, de médio cheio.'],
+  ['mark4cab', 'Mesa/Boogie', 'Mark IV 1x12', 'Mesa Mark IV 1x12', 1, 'o', 'mark4', 'mesa gx-mesa', 'Um falante só, com grave de gente grande.'],
+  ['mk2bcab', 'Mesa/Boogie', 'Mark IIB 1x12', 'Mesa Mark IIB 1x12', 1, 'o', '', 'gx-mesa mesa', 'Madeira e vime, direto e quente.'],
+  ['mk2ccab', 'Mesa/Boogie', 'Mark IIC+ 1x12', 'Mesa Mark IIC+ 1x12', 1, 'f', '', 'mesa gx-mesa', 'A extensão com tela de vime do Mark IIC+.'],
+  ['st22cab', 'Mesa/Boogie', 'Studio .22 1x12', 'Mesa Studio .22 1x12', 1, 'o', '', 'gx-mesa mesa', 'Compacto, com médio na frente.'],
+  ['p6505cab', 'Peavey', '6505+ 112', 'Peavey 6505+ 1x12', 1, 'o', 'p6505', 'mesa gx-highgain', 'Grave apertado para palhetada abafada.'],
+  ['dumblecab', 'Dumble', '1x12', 'Dumble 1x12', 1, 'o', '', 'celestion eminence gx-2x12', 'Um falante forte, para o solo cantar.'],
+  ['sc30cab', 'Matchless', 'SC-30 1x12', 'Matchless SC-30 1x12', 1, 'o', '', 'gx-ac30 celestion', 'Brilho de classe A, com corpo.'],
+  ['victory', 'Victory', 'V112', 'Victory V112 1x12', 1, 'f', '', 'celestion eminence', 'Pequeno e firme, com médio inglês.'],
+  ['ht40cab', 'Blackstar', 'HT-40 1x12', 'Blackstar HT-40 1x12', 1, 'o', '', 'eminence celestion', 'Redondo no limpo e cheio no ganho.'],
+  ['ac15cab', 'Vox', 'AC15 2x12', 'Vox AC15 2x12', 2, 'o', 'ac15', 'gx-ac30 gx-2x12', 'O sino do AC15: médio-agudo que salta.'],
+  ['jc120cab', 'Roland', 'JC-120 2x12', 'Roland JC-120 2x12', 2, 'o', 'jc120', 'gx-twin gx-2x12', 'Dois falantes claros, feitos para o limpo.'],
+  ['magnatone', 'Magnatone', '2x12', 'Magnatone 2x12', 2, 'o', '', 'celestion gx-2x12', 'Largo e vintage, com agudo suave.'],
+  ['friedman', 'Friedman', '2x12 EXT', 'Friedman 2x12', 2, 'f', '', 'celestion gx-marshall', 'Punch de 4x12 em um gabinete que cabe no carro.'],
+  ['ceriatone', 'Ceriatone', '2x12 vertical', 'Ceriatone 2x12', 2, 'f', '', 'celestion gx-marshall gx-2x12', 'Dois falantes em pé, com pegada britânica.'],
+  ['sovtekcab', 'Sovtek', '4x12', 'Sovtek 4x12', 4, 'f', '', 'celestion gx-4x12', 'Pesado e cru, como o cabeçote.'],
+  ['splawncab', 'Splawn', '4x12', 'Splawn 4x12', 4, 'f', '', 'celestion gx-marshall gx-4x12', 'Rock britânico com mais peso embaixo.'],
+  ['jetcab', 'Jet City', 'JCA48 4x12', 'Jet City 4x12', 4, 'f', '', 'celestion gx-highgain', 'Simples e direto, bom para ganho.'],
+  ['soldano', 'Soldano', '4x12', 'Soldano 4x12', 4, 'f', '', 'celestion mesa', 'Grave firme e solo na cara.'],
+  ['laney', 'Laney', 'GS412', 'Laney 4x12', 4, 'f', '', 'celestion gx-marshall gx-4x12', 'Médio grosso para riffs lentos.'],
+  ['p5150cab', 'Peavey', '5150 4x12', 'Peavey 5150 4x12', 4, 'f', '', 'mesa celestion gx-highgain', 'A parede do 5150: grave cheio e ataque seco.'],
+  ['p6534cab', 'Peavey', '6534+ 4x12', 'Peavey 6534+ 4x12', 4, 'f', '', 'celestion mesa', 'A caixa do 5150 com médio mais britânico.'],
+  ['evh', 'EVH', '5150 III 4x12', 'EVH 5150 III 4x12', 4, 'f', '', 'celestion mesa', 'Médio presente e grave sem embolar.'],
+  ['jsxcab', 'Peavey', 'JSX 4x12', 'Peavey JSX 4x12', 4, 'f', '', 'mesa celestion', 'Solo liso, com base bem definida.'],
+  ['xxxcab', 'Peavey', 'Triple XXX 4x12', 'Peavey XXX 4x12', 4, 'f', '', 'mesa gx-highgain', 'Grave largo para afinação baixa.'],
+  ['bugera', 'Bugera', '412H', 'Bugera 4x12', 4, 'f', '', 'mesa celestion gx-highgain', 'Serve aos três Bugera: 1990, 333 e 6262.'],
+  ['yerasovcab', 'Yerasov', 'Bull 412', 'Yerasov 4x12', 4, 'f', '', 'mesa celestion', 'Seco e preciso.'],
+  ['driftcab', 'Driftwood', '4x12', 'Driftwood 4x12', 4, 'f', '', 'mesa celestion', 'Denso e polido, do grave ao agudo.'],
+];
+const IR_NAME: Record<string, string> = {
+  celestion: 'Celestion G12 Vintage', eminence: 'Eminence Governor', mesa: 'Mesa 4x12 OS', 'gx-mesa': 'Mesa (Guitarix)', 'gx-highgain': 'Alto ganho', 'gx-marshall': 'Marshall', 'gx-ac30': 'AC30', 'gx-twin': 'Twin', 'gx-princeton': 'Princeton', 'gx-2x12': '2x12 genérico', 'gx-4x12': '4x12 genérico',
+};
+export const CABS: CabDef[] = [
+  ...OWN_CABS,
+  ...MORE.map(([id, brand, name, short, n, back, photo, irs, about]): CabDef => ({
+    id, brand, name, short, about, photo, kind: n === 1 ? 'Um falante' : n === 2 ? 'Dois falantes' : 'Quatro falantes', what: back === 'f' ? 'Gabinete fechado' : 'Gabinete aberto',
+    irs: irs.split(' ').map((f) => ({ id: f, label: IR_NAME[f], file: f })),
+    source: 'Não há resposta livre gravada deste gabinete. O som vem de gabinetes e falantes parecidos, medidos pela TONE3000 e pelo Guitarix.',
+  })),
 ];
 
 export interface Riff { id: string; name: string; style: string }
