@@ -4,18 +4,20 @@ import type { Amp, Cab, Knobs, Pedal } from '../state';
 import { loadCapture, type Capture, type Nam } from './nam';
 import { mineOf, ready as libraryReady } from '../library';
 import LEVELS from './levels.json';
+import DRIVE from './drive.json';
 import { TRIM } from './trim';
 
 /** One box in the chain: a way in, a way out, and its knobs. */
 export interface Unit {
   input: AudioNode;
   output: AudioNode;
-  set(p: Knobs, on?: boolean): void;
+  /** `hot`: what arrives, from 0, a bare guitar, to 1, the output of a drive pedal. */
+  set(p: Knobs, on?: boolean, hot?: number): void;
   /** Resolves once everything the last `set` asked for is loaded. */
   ready?(): Promise<void>;
   dispose(): void;
 }
-type Core = { in: AudioNode; out: AudioNode; set(p: Knobs): void; ready?(): Promise<void>; stop?(): void; active?: AudioParam };
+type Core = { in: AudioNode; out: AudioNode; set(p: Knobs, hot?: number): void; ready?(): Promise<void>; stop?(): void; active?: AudioParam };
 
 export const db = (x: number) => Math.pow(10, x / 20);
 /** 5 is unity, 10 is +12 dB, 0 is silence. */
@@ -46,6 +48,34 @@ function clip(c: BaseAudioContext, f: (x: number) => number): [GainNode, WaveSha
   pre.connect(ws);
   return [pre, ws];
 }
+/** A tube stage: straight at low `k`, rounder and richer as it grows. The level of quiet notes stays, so it adds dirt and not volume. */
+function tube(c: BaseAudioContext) {
+  const [pre, ws] = clip(c, (x) => (x > 0 ? Math.tanh(x) : Math.tanh(x * 0.8) / 0.8)), post = gain(c), dc = bq(c, 'highpass', 18);
+  ws.oversample = 'none'; // no delay: this one is in the way of whoever plays live
+  line(ws, post, dc);
+  let now = 0;
+  const set = (k: number) => {
+    if (k === now) return;
+    now = k;
+    // both at the same instant, or the gain of one would be heard before the other
+    const t = c.currentTime + 0.01;
+    pre.gain.setValueAtTime(k / RANGE, t); post.gain.setValueAtTime(1 / k, t);
+  };
+  pre.gain.value = 0.1 / RANGE; post.gain.value = 10;
+  return { in: pre, out: dc, set };
+}
+/** How bent the tube stage is: straight until the middle of the knob, `top` at 10. */
+const bend = (v: number, top: number) => 0.1 * Math.pow(top * 10, Math.pow(Math.max(0, v - 5) / 5, 0.65));
+
+/** How the loudness of each capture and drive pedal follows its gain knob: dB at 0, 2.5, 5, 7.5 and 10, from 5; first with a bare guitar, then with one `HOT` dB louder, as a drive pedal leaves it.. */
+const curves = DRIVE as Record<string, number[]>;
+const USUAL = [-14, -6, 0, 3, 4.5, -8, -3, 0, 1.5, 2];
+export const HOT = 17;
+const along = (l: number[], v: number, hot: number) => { const x = Math.min(10, Math.max(0, v)) / 2.5, i = Math.min(3, Math.floor(x)), at = (n: number) => l[n + i] + (l[n + i + 1] - l[n + i]) * (x - i); return at(0) * (1 - hot) + at(5) * hot; };
+/** Turning it up should sound a little louder, the way gear does; a saturated capture alone would not move, and a clean one would jump. */
+export const wanted = (v: number) => (v < 5 ? (v - 5) * 1.5 : (v - 5) * 0.7);
+/** dB to add so a gain knob at `v` has the loudness it should. `def`: where the level of the unit was set. */
+const even = (key: string, v: number, hot: number, def = 5) => { const l = curves[key] ?? USUAL; return wanted(v) - wanted(def) - along(l, v, hot) + along(l, def, hot); };
 function lfo(c: BaseAudioContext, type: OscillatorType = 'sine') {
   const o = new OscillatorNode(c, { type });
   o.start();
@@ -112,18 +142,18 @@ const DSP: Record<string, Maker> = {
   dyna(c) {
     const { comp, out } = compressor(c);
     line(comp, out);
-    return { in: comp, out, set(p) { glide(comp.threshold, -22 - p.sens * 3.2); glide(comp.ratio, 4 + p.sens); glide(out.gain, level(p.output)); } };
+    return { in: comp, out, set(p) { glide(comp.threshold, -14 - p.sens * 4); glide(comp.ratio, 2 + p.sens * 1.4); glide(out.gain, level(p.output)); } };
   },
   cs3(c) {
     const { comp, out } = compressor(c), t = bq(c, 'highshelf', 2500);
     line(comp, t, out);
-    return { in: comp, out, set(p) { glide(comp.threshold, -20 - p.sustain * 3.2); glide(comp.attack, 0.001 + p.attack * 0.006); glide(t.gain, (p.tone - 5) * 2); glide(out.gain, level(p.level)); } };
+    return { in: comp, out, set(p) { glide(comp.threshold, -14 - p.sustain * 3.8); glide(comp.ratio, 2 + p.sustain * 1.2); glide(comp.attack, 0.001 + p.attack * 0.006); glide(t.gain, (p.tone - 5) * 2.8); glide(out.gain, level(p.level)); } };
   },
   bd2(c) {
     const i = bq(c, 'highpass', 90), drive = gain(c), [a, a2] = clip(c, (x) => (x > 0 ? Math.tanh(x) : Math.tanh(x * 0.6) / 0.75)), mid = gain(c, 2.2), [b, b2] = clip(c, (x) => Math.tanh(x * 1.1)),
       dc = bq(c, 'highpass', 35), low = bq(c, 'lowshelf', 160, 3), t = bq(c, 'highshelf', 1600), o = gain(c);
     line(i, drive, a); line(a2, mid, b); line(b2, dc, low, t, o);
-    return { in: i, out: o, set(p) { glide(drive.gain, db(2 + p.gain * 3.2)); glide(mid.gain, 1.2 + p.gain * 0.2); glide(t.gain, (p.tone - 5) * 2.4); glide(o.gain, level(p.level)); } };
+    return { in: i, out: o, set(p) { glide(drive.gain, db(2 + p.gain * 3.2)); glide(mid.gain, 1.2 + p.gain * 0.2); glide(t.gain, (p.tone - 5) * 2.8); glide(o.gain, level(p.level)); } };
   },
   rat(c) {
     const i = bq(c, 'highpass', 70), hump = bq(c, 'peaking', 1000, 7, 0.6), g = gain(c), [a, a2] = clip(c, (x) => Math.max(-1, Math.min(1, x * 1.6)) * 0.85 + Math.tanh(x) * 0.15), dc = bq(c, 'highpass', 30), f = bq(c, 'lowpass', 3000, 0, 0.3), o = gain(c);
@@ -218,7 +248,7 @@ const DSP: Record<string, Maker> = {
     const i = gain(c), o = gain(c), hp = bq(c, 'highpass', 180), s = space(c, (k) => roomIr(c, +k, 0.06)), t = bq(c, 'highshelf', 2500), wet = gain(c), up = shifter(c), h2 = bq(c, 'highpass', 350), l2 = bq(c, 'lowpass', 5200), z = new DelayNode(c, { maxDelayTime: 0.2, delayTime: 0.05 }), shim = gain(c, 0), soft = new WaveShaperNode(c, { curve: Float32Array.from({ length: 513 }, (_, n) => Math.tanh((n - 256) / 51.2) / 5) });
     up.ratio.value = 2;
     line(i, o); line(i, hp, s.conv, t, wet, o); line(s.conv, up.n, h2, l2, z, shim, soft, s.conv);
-    return { in: i, out: o, ready: s.ready, stop: s.stop, set(p) { s.to((Math.round(law.skySeconds(p.decay) * 2) / 2).toFixed(1)); glide(t.gain, (p.tone - 5) * 2.4); glide(shim.gain, p.shimmer * 0.11 * Math.min(1, 5.25 / law.skySeconds(p.decay))); glide(wet.gain, p.mix * p.mix * 0.028); } };
+    return { in: i, out: o, ready: s.ready, stop: s.stop, set(p) { s.to((Math.round(law.skySeconds(p.decay) * 2) / 2).toFixed(1)); glide(t.gain, (p.tone - 5) * 2.4); glide(shim.gain, p.shimmer * 0.11 * Math.min(1, 5.25 / law.skySeconds(p.decay))); glide(wet.gain, 0.07 * Math.pow(p.mix, 1.6)); } };
   },
   rv2(c) {
     const i = gain(c), o = gain(c), t = bq(c, 'highshelf', 2500), h = bq(c, 'highpass', 150), wet = gain(c);
@@ -230,28 +260,28 @@ const DSP: Record<string, Maker> = {
     return { in: i, out: o, ready: s.ready, stop: s.stop, set(p) {
       const mode = stepOf(p.mode, 4);
       s.to(`${mode}:${Math.round(p.time * 2) / 2}`);
-      glide(t.gain, (p.eq - 5) * 2.4); glide(wet.gain, p.level * p.level * 0.028 * (mode === 3 ? 0.8 : 1));
+      glide(t.gain, (p.eq - 5) * 2.4); glide(wet.gain, 0.07 * Math.pow(p.level, 1.6) * (mode === 3 ? 0.8 : 1));
     } };
   },
 };
 
 /** Knobs around a neural capture: input drive before it, EQ and level after it. */
 const NAM_EQ: Record<string, (c: BaseAudioContext) => { eq: BiquadFilterNode[]; set(p: Knobs): number }> = {
-  ts808: (c) => { const t = bq(c, 'highshelf', 1400); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); return p.drive; } }; },
-  klon: (c) => { const t = bq(c, 'highshelf', 1200); return { eq: [t], set: (p) => { glide(t.gain, (p.treble - 5) * 2.2); return p.gain; } }; },
-  sd1: (c) => { const t = bq(c, 'highshelf', 1400); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); return p.drive; } }; },
-  ds1: (c) => { const t = bq(c, 'highshelf', 1100), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); glide(l.gain, (5 - p.tone) * 1.2); return p.dist; } }; },
-  hm2b: (c) => { const l = bq(c, 'peaking', 110, 0, 0.8), h = bq(c, 'peaking', 1150, 0, 0.9); return { eq: [l, h], set: (p) => { glide(l.gain, (p.low - 5) * 2.4); glide(h.gain, (p.high - 5) * 2.4); return p.dist; } }; },
+  ts808: (c) => { const t = bq(c, 'highshelf', 1400); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.8); return p.drive; } }; },
+  klon: (c) => { const t = bq(c, 'highshelf', 1200); return { eq: [t], set: (p) => { glide(t.gain, (p.treble - 5) * 2.8); return p.gain; } }; },
+  sd1: (c) => { const t = bq(c, 'highshelf', 1400); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.8); return p.drive; } }; },
+  ds1: (c) => { const t = bq(c, 'highshelf', 1100), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.8); glide(l.gain, (5 - p.tone) * 1.6); return p.dist; } }; },
+  hm2b: (c) => { const l = bq(c, 'peaking', 110, 0, 0.8), h = bq(c, 'peaking', 1150, 0, 0.9); return { eq: [l, h], set: (p) => { glide(l.gain, (p.low - 5) * 3); glide(h.gain, (p.high - 5) * 3); return p.dist; } }; },
 };
 const OUT = (p: Knobs) => p.level ?? p.output ?? p.volume;
 Object.assign(NAM_EQ, {
   // pedals whose first voice is our own model
-  rat: (c) => { const t = bq(c, 'highshelf', 1200); return { eq: [t], set: (p) => { glide(t.gain, (4 - p.filter) * 2.4); return p.dist; } }; },
-  muff: (c) => { const t = bq(c, 'highshelf', 900), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); glide(l.gain, (5 - p.tone) * 1.2); return p.sustain - 1; } }; },
+  rat: (c) => { const t = bq(c, 'highshelf', 1200); return { eq: [t], set: (p) => { glide(t.gain, (4 - p.filter) * 3); return p.dist; } }; },
+  muff: (c) => { const t = bq(c, 'highshelf', 900), l = bq(c, 'lowshelf', 300); return { eq: [t, l], set: (p) => { glide(t.gain, (p.tone - 5) * 2.8); glide(l.gain, (5 - p.tone) * 1.6); return p.sustain - 1; } }; },
   mt2: (c) => { const m = bq(c, 'peaking', 850, 0, 0.8), h = bq(c, 'highshelf', 4000); return { eq: [m, h], set: (p) => { glide(m.gain, (p.mid - 4) * 2.6); glide(h.gain, (p.high - 5) * 2.6); return p.dist - 1; } }; },
 } satisfies typeof NAM_EQ);
 /** The three knobs every other capture pedal has. */
-const PLAIN: (typeof NAM_EQ)[string] = (c) => { const t = bq(c, 'highshelf', 1300); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.2); return p.gain; } }; };
+const PLAIN: (typeof NAM_EQ)[string] = (c) => { const t = bq(c, 'highshelf', 1300); return { eq: [t], set: (p) => { glide(t.gain, (p.tone - 5) * 2.8); return p.gain; } }; };
 
 /** The capture behind a pedal or amp. Null when it is one of the person's own and is not in this browser. */
 async function source(id: string, voice: string, nam: string): Promise<{ json: string; trim: number } | null> {
@@ -260,35 +290,41 @@ async function source(id: string, voice: string, nam: string): Promise<{ json: s
   const m = mineOf(voice);
   return m ? { json: m.json, trim: m.trim } : null;
 }
-/** Gain knob of a capture, 0–10: the trained knob when there is one, otherwise how hard the input is pushed. Returns the level to give back, in dB. */
-function push(cap: Capture, v: number, back: number) {
-  if (cap.drive) { glide(cap.drive, Math.min(1, Math.max(0, v / 10)), 0.03); return 0; }
-  const d = (v - 5) * 3;
-  glide(cap.inputGain, db(d) * (cap.gainIn ?? 1));
-  return -d * back;
+/** Gain knob of a capture, 0–10: the trained knob when there is one, otherwise how hard the input is pushed. It goes further down than up, so a saturated capture can clean up: `down` dB per step. */
+function push(cap: Capture, v: number, down = 5) {
+  if (cap.drive) glide(cap.drive, Math.min(1, Math.max(0, v / 10)), 0.03);
+  else glide(cap.inputGain, db((v - 5) * (v < 5 ? down : 3)) * (cap.gainIn ?? 1));
 }
 
-async function namPedal(engine: Nam, id: string, json: string): Promise<Core> {
-  const c = engine.context, cap = await loadCapture(engine, json), tone = (NAM_EQ[id] ?? PLAIN)(c), o = gain(c);
-  line(cap.node, ...tone.eq, o);
-  return { in: cap.node, out: o, active: cap.active, stop: () => cap.dispose(), set(p) { const back = push(cap, tone.set(p), 0.45); glide(o.gain, level(OUT(p)) * db(back)); } };
+async function namPedal(engine: Nam, id: string, nam: string, json: string): Promise<Core> {
+  const c = engine.context, cap = await loadCapture(engine, json), tone = (NAM_EQ[id] ?? PLAIN)(c), o = gain(c), stage = tube(c);
+  const def = tone.set(Object.fromEntries(pedalDef(id).params.map((p) => [p.id, p.def])));
+  line(stage.out, cap.node, ...tone.eq, o);
+  return { in: stage.in, out: o, active: cap.active, stop: () => cap.dispose(), set(p, hot = 0) {
+    const v = tone.set(p);
+    push(cap, v); if (!cap.drive) stage.set(bend(v, 12));
+    glide(o.gain, level(OUT(p)) * db(even(nam, v, hot, def)));
+  } };
 }
+/** The knob of our own models that changes how loud they are while it changes the sound. */
+export const DIRT: Record<string, string> = { bd2: 'gain', rat: 'dist', muff: 'sustain', ff: 'fuzz', mt2: 'dist', dyna: 'sens', cs3: 'sustain' };
 /** Stands in for a capture that is not in this browser: the signal goes straight through. */
 const wireOnly = (c: BaseAudioContext): Core => { const g = gain(c); return { in: g, out: g, set() {} }; };
 
 export async function makePedal(engine: Nam, pedal: Pedal): Promise<Unit> {
   const c = engine.context, voices = pedalDef(pedal.id).voices, voice = voices.find((v) => v.id === pedal.voice), own = pedal.id === 'custom' || !!voice?.nam;
   const src = own ? await source(pedal.id, pedal.voice, voice?.nam ?? '') : null;
-  const core = src ? await namPedal(engine, pedal.id, src.json) : own ? wireOnly(c) : DSP[pedal.id](c);
+  const core = src ? await namPedal(engine, pedal.id, voice?.nam ?? '', src.json) : own ? wireOnly(c) : DSP[pedal.id](c);
   // the first voice of the original pedals keeps its hand-measured level
   const fix = voice && voice === voices[0] && pedal.id in TRIM.pedal ? TRIM.pedal[pedal.id] : src?.trim ?? 0;
+  const dirt = own ? undefined : DIRT[pedal.id], def = dirt && pedalDef(pedal.id).params.find((q) => q.id === dirt)!.def;
   // echoes and reverbs ring out when switched off: what closes is their input, not their output
   const tails = pedalDef(pedal.id).kind === 'Ambiência', i = gain(c), dry = gain(c, 0), send = gain(c, tails ? 0 : 1), wet = gain(c, tails ? 1 : 0), o = gain(c), trim = gain(c, db(fix));
   line(i, dry, o); line(i, send, core.in); line(core.out, trim, wet, o);
   return {
     input: i, output: o, ready: core.ready,
-    set(p, on = true) {
-      core.set(p); glide((tails ? send : wet).gain, on ? 1 : 0); glide(dry.gain, on ? 0 : 1);
+    set(p, on = true, hot = 0) {
+      core.set(p, hot); if (dirt) glide(trim.gain, db(fix + even(pedal.id, p[dirt], hot, def as number))); glide((tails ? send : wet).gain, on ? 1 : 0); glide(dry.gain, on ? 0 : 1);
       // once the bypass fade is over, a capture can stop computing
       core.active?.cancelScheduledValues(0); core.active?.setValueAtTime(on ? 1 : 0, on ? 0 : c.currentTime + 0.15);
     },
@@ -298,7 +334,7 @@ export async function makePedal(engine: Nam, pedal: Pedal): Promise<Unit> {
 
 /** The amp's tone controls, as filters around the capture: type, frequency, gain, Q. */
 export const ampEq = (p: Knobs): [BiquadFilterType, number, number, number][] => [
-  ['lowshelf', 130, (p.bass - 5) * 2.2, 0.7], ['peaking', 620, (p.mid - 5) * 2, 0.7], ['highshelf', 2200, (p.treble - 5) * 2, 0.7], ['peaking', 4300, (p.presence - 5) * 1.6, 0.8],
+  ['lowshelf', 220, (p.bass - 5) * 2.8, 0.7], ['peaking', 650, (p.mid - 5) * 2.6, 0.6], ['highshelf', 1800, (p.treble - 5) * 2.6, 0.7], ['peaking', 4000, (p.presence - 5) * 2.2, 0.7],
 ];
 
 export async function makeAmp(engine: Nam, amp: Amp): Promise<Unit> {
@@ -306,15 +342,19 @@ export async function makeAmp(engine: Nam, amp: Amp): Promise<Unit> {
   if (!src) { const g = gain(c); return { input: g, output: g, set() {}, dispose: () => g.disconnect() }; }
   const cap = await loadCapture(engine, src.json);
   const eq = ampEq(amp.p).map(([type, f, , q]) => bq(c, type, f, 0, q)), o = gain(c), trim = db(TRIM.amp[voice?.nam ?? ''] ?? src.trim);
-  line(cap.node, ...eq, o);
+  // the first tube, the circuit around the gain knob (turned down it lets the treble by, turned up it thickens) and the power tubes
+  const first = tube(c), power = tube(c), bright = bq(c, 'highshelf', 1500), thick = bq(c, 'peaking', 600, 0, 0.6), heavy = ampDef(amp.id).kind === 'Alto ganho';
+  line(first.out, bright, thick, cap.node, ...eq, o, power.in);
   return {
-    input: cap.node, output: o,
-    set(p) {
-      const back = push(cap, p.gain, 0.5);
+    input: first.in, output: power.out,
+    set(p, _, hot = 0) {
+      push(cap, p.gain, heavy ? 7.5 : 5);
+      if (!cap.drive) { first.set(bend(p.gain, heavy ? 10 : 25)); glide(bright.gain, Math.max(0, 5 - p.gain) * 1.2); glide(thick.gain, Math.max(0, p.gain - 5) * 2); }
+      power.set(bend(p.master, 2.5));
       ampEq(p).forEach(([, , g], i) => glide(eq[i].gain, g));
-      glide(o.gain, level(p.master) * trim * db(back));
+      glide(o.gain, level(p.master) * trim * db(even(voice?.nam ?? '', p.gain, hot)));
     },
-    dispose() { cap.dispose(); o.disconnect(); },
+    dispose() { cap.dispose(); power.out.disconnect(); },
   };
 }
 

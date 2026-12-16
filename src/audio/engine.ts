@@ -1,12 +1,12 @@
 import { LiveInput } from 'neural-amp-modeler-wasm';
-import { AMPS, PEDALS, asset } from '../catalog';
+import { AMPS, PEDALS, asset, pedalDef } from '../catalog';
 import { isSlot, itemsOf, pedalsOf, type Item, type Pedal, type Rig, type Slot } from '../state';
 import { toWav } from './wav';
 import { mineOf } from '../library';
 import { FLAT, eqFilters, heard, type Eq, type Globals, type Tempo } from '../global';
 import { TRIM } from './trim';
 import { attach, runCapture, type Nam } from './nam';
-import { db, glide, makeAmp, makeCab, makePedal, type Unit } from './units';
+import { DIRT, HOT, db, glide, makeAmp, makeCab, makePedal, wanted, type Unit } from './units';
 
 export type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -42,9 +42,22 @@ function wire(c: BaseAudioContext, r: Rig, k: Keys, u: (key: string) => Unit, ga
   return wires;
 }
 
+/** About how much louder than a bare guitar a pedal leaves the signal, in dB, when `from` came in. Drives are levelled to the same loudness (trim.ts). */
+function after(p: Pedal, from: number) {
+  const { kind, params } = pedalDef(p.id), gain = DIRT[p.id] ?? params.find((q) => ['gain', 'drive', 'dist'].includes(q.id))?.id;
+  if (!p.on || !gain || (kind !== 'Drive' && kind !== 'Fuzz e distorção' && kind !== 'Dinâmica')) return from;
+  const def = (id: string) => params.find((q) => q.id === id)!.def, out = ['level', 'output', 'volume'].find((id) => id in p.p)!;
+  return (kind === 'Dinâmica' ? HOT - 4 : HOT) + (p.p[out] - def(out)) * 2.4 + wanted(p.p[gain]) - wanted(def(gain));
+}
 function turnKnobs(r: Rig, k: Keys, units: Map<string, Unit>, tempo: Tempo, gate?: AudioWorkletNode) {
-  pedalsOf(r).forEach((p) => units.get(pk(p))?.set(heard(p, tempo), p.on));
-  for (const s of Object.keys(k) as Slot[]) units.get(k[s]!)?.set(r[s].p);
+  const run = (items: Item[], from: number) => items.reduce<number>((db, x) => {
+    const hot = Math.min(1, Math.max(0, db / HOT));
+    if (isSlot(x)) { units.get(k[x]!)?.set(r[x].p, true, hot); return x.startsWith('amp') ? HOT : db; }
+    units.get(pk(x))?.set(heard(x, tempo), x.on, hot);
+    return after(x, db);
+  }, from);
+  const pre = run(r.pre, 0);
+  run(r.post, Math.max(run(r.a, pre), run(r.b, pre)));
   if (gate) gate.parameters.get('threshold')!.value = r.gate < 0.1 ? 0 : db(-70 + r.gate * 4);
 }
 /** Worklets every context needs. */

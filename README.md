@@ -25,6 +25,8 @@ A posição do microfone, na edição do gabinete, é uma aproximação por filt
 
 "Afinador" ocupa a tela toda, com afinações alternativas, Lá de 430 a 450 Hz e a opção de silenciar o som.
 
+As capturas gravam uma regulagem só. Em volta dela, o Gain muda o sinal que entra e soma um estágio valvulado acima do meio do curso; Bass, Middle, Treble e Presence são filtros; o Master acima do meio satura a saída. É uma aproximação do circuito, não outra captura. Nas regulagens “Knob treinado”, o ganho é o do equipamento real.
+
 ## Capturas
 
 O app traz capturas de pedais e amps da comunidade e aceita as suas, em pedais e amps: `.nam` (Neural Amp Modeler), `.json` de Proteus, NeuralPi e AIDA-X, ou um `.zip` com várias. As importadas ficam no navegador (IndexedDB); links de patch levam só o nome delas.
@@ -43,6 +45,7 @@ Para refazer a coleção a partir das bibliotecas originais, veja o começo de `
 - `src/scenes.ts`: cenas do patch
 - `src/audio/units.ts`: som de cada equipamento
 - `public/engine/fx.js`: flanger e transposição de altura, em AudioWorklet
+- `src/audio/drive.json`: quanto o volume de cada captura ou pedal muda ao longo do knob de ganho, medido com o riff “Brit” em 0, 2,5, 5, 7,5 e 10, primeiro com a guitarra direta e depois com a força de um pedal de drive; serve para o ganho mudar a saturação sem o volume pular
 - `src/audio/trim.ts`: volume de cada equipamento em relação aos outros
 
 ## Licenças
