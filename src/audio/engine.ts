@@ -47,6 +47,21 @@ function turnKnobs(r: Rig, k: Keys, units: Map<string, Unit>, tempo: Tempo, gate
   for (const s of Object.keys(k) as Slot[]) units.get(k[s]!)?.set(r[s].p);
   if (gate) gate.parameters.get('threshold')!.value = r.gate < 0.1 ? 0 : db(-70 + r.gate * 4);
 }
+/** Worklets every context needs. */
+const addWorklets = (c: BaseAudioContext) => Promise.all(['gate', 'fx'].map((f) => c.audioWorklet.addModule(asset(`engine/${f}.js`))));
+/** Loudness patches aim for, in LUFS. */
+const LOUD = -17;
+/** Volume of a patch, in dB: the one chosen and, when asked to, the one that makes all patches equally loud. */
+const volumeOf = (r: Rig, level: boolean) => (r.vol ?? 0) + (level ? r.trim ?? 0 : 0);
+/** Integrated loudness (BS.1770) of stereo audio that already went through the K filters. */
+function loudness(b: AudioBuffer, from: number) {
+  const size = Math.round(b.sampleRate * 0.4), hop = size >> 2, power: number[] = [], ch = [0, 1].map((c) => b.getChannelData(c));
+  for (let at = from; at + size <= b.length; at += hop) { let s = 0; for (const d of ch) for (let i = at; i < at + size; i++) s += d[i] * d[i]; power.push(s / size); }
+  const lufs = (p: number) => -0.691 + 10 * Math.log10(p + 1e-12), mean = (l: number[]) => l.reduce((a, v) => a + v, 0) / (l.length || 1);
+  const heard = power.filter((p) => lufs(p) > -70), gate = lufs(mean(heard)) - 10;
+  return lufs(mean(heard.filter((p) => lufs(p) > gate)));
+}
+
 const makeGate = (c: BaseAudioContext) => new AudioWorkletNode(c, 'pedal-lab-gate', { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
 
 /** The global equalizer, after everything else in the rig. */
@@ -74,8 +89,10 @@ export class Engine {
   ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
   private source = new GainNode(this.ctx);
   private bus = new GainNode(this.ctx); // everything after the last cabinet
+  private volume = new GainNode(this.ctx); // of the patch
+  private mute = new GainNode(this.ctx);
   private eq = makeEq(this.ctx, FLAT);
-  private globals: Globals = { eq: FLAT, tempo: { on: false, bpm: 120 } };
+  private globals: Globals = { eq: FLAT, tempo: { on: false, bpm: 120 }, level: true };
   /** Listens to the output of the equalizer. */
   readonly after = new AnalyserNode(this.ctx, { fftSize: 4096, smoothingTimeConstant: 0.75 });
   private dry = new GainNode(this.ctx, { gain: 0 }); // the raw guitar, for A/B
@@ -89,6 +106,8 @@ export class Engine {
   readonly probe = new AnalyserNode(this.ctx, { fftSize: 4096, smoothingTimeConstant: 0.75 });
   private probed: AudioNode | null = null;
   private probeId = '';
+  /** The guitar with a longer window, for the tuner: a low string needs it. */
+  readonly ear = new AnalyserNode(this.ctx, { fftSize: 8192 });
   readonly tuner = new AnalyserNode(this.ctx, { fftSize: 4096 });
   private gate!: AudioWorkletNode;
   private nam = attach(this.ctx);
@@ -107,22 +126,23 @@ export class Engine {
   onStatus: (s: Status, detail?: string) => void = () => {};
 
   constructor() {
-    this.bus.connect(this.eq.input);
+    this.bus.connect(this.volume).connect(this.eq.input);
     this.eq.output.connect(this.master);
     this.eq.output.connect(this.after);
     this.dry.connect(this.master);
-    this.master.connect(this.limiter).connect(new GainNode(this.ctx, { gain: 1 / RANGE })).connect(this.ceiling).connect(this.meter).connect(this.ctx.destination);
+    this.master.connect(this.mute).connect(this.limiter).connect(new GainNode(this.ctx, { gain: 1 / RANGE })).connect(this.ceiling).connect(this.meter).connect(this.ctx.destination);
     const split = new ChannelSplitterNode(this.ctx, { numberOfOutputs: 2 });
     this.ceiling.connect(split);
     this.sides.forEach((a, i) => split.connect(a, i));
     this.source.connect(this.dry);
     this.source.connect(this.tuner);
+    this.source.connect(this.ear);
     this.queue = this.boot();
   }
 
   private async boot() {
     try {
-      await this.ctx.audioWorklet.addModule(asset('engine/gate.js'));
+      await addWorklets(this.ctx);
       this.gate = makeGate(this.ctx);
       this.source.connect(this.gate);
     } catch (e) { this.onStatus('error', String(e)); throw e; }
@@ -139,7 +159,7 @@ export class Engine {
   }
   /** Equalizer and tempo, which no patch changes. */
   setGlobals(g: Globals) {
-    const pace = g.tempo !== this.globals.tempo;
+    const pace = g.tempo !== this.globals.tempo || g.level !== this.globals.level;
     this.globals = g;
     this.eq.set(g.eq);
     if (pace && this.rig && this.gate) this.applyKnobs();
@@ -198,6 +218,7 @@ export class Engine {
 
   private applyKnobs() {
     turnKnobs(this.rig, this.keys(this.rig), this.units, this.globals.tempo, this.gate);
+    glide(this.volume.gain, db(volumeOf(this.rig, this.globals.level)), 0.03);
   }
 
   bypass = false;
@@ -207,6 +228,7 @@ export class Engine {
     this.bus.gain.setTargetAtTime(on ? 0 : 1, 0, 0.015);
     this.dry.gain.setTargetAtTime(on ? db(9) : 0, 0, 0.015);
   }
+  setMute(on: boolean) { this.mute.gain.setTargetAtTime(on ? 0 : 1, 0, 0.015); }
   setVolume(v: number) { this.master.gain.setTargetAtTime(v * v * 1.4, 0, 0.015); }
 
   // ——— guitar: riffs, files, live input ———
@@ -262,27 +284,39 @@ export class Engine {
   // ——— taking the sound home ———
   /** Run the current riff through the rig faster than real time, echoes included. Ignores the volume slider and the A/B switch. */
   async render(onProgress: (f: number) => void): Promise<Blob> {
-    const r = this.rig, k = this.keys(r), src = this.buffer;
-    if (!src) throw new Error('nenhum áudio carregado');
-    const sr = 48000, lead = 1, tail = 8, total = lead + src.duration + tail; // the lead lets knobs and filters settle
-    const c = new OfflineAudioContext(2, Math.ceil(total * sr), sr), units = new Map<string, Unit>();
+    if (!this.buffer) throw new Error('nenhum áudio carregado');
+    const r = this.rig, lead = 1, sr = 48000; // the lead lets knobs and filters settle
+    const out = await this.bounce(r, this.buffer, lead, lead + this.buffer.duration + 8, this.globals.tempo, (c) => { const eq = makeEq(c, this.globals.eq), v = new GainNode(c, { gain: db(volumeOf(r, this.globals.level)) }); v.connect(eq.input); eq.output.connect(c.destination); return v; }, onProgress);
+    return toWav([0, 1].map((ch) => out.getChannelData(ch).subarray(lead * sr)), sr);
+  }
+  /** Play `src` through a rig in a context of its own; `end` builds what comes after the last module. */
+  private async bounce(r: Rig, src: AudioBuffer, lead: number, total: number, tempo: Tempo, end: (c: OfflineAudioContext) => AudioNode, onProgress?: (f: number) => void) {
+    const sr = 48000, k = this.keys(r), c = new OfflineAudioContext(2, Math.ceil(total * sr), sr), units = new Map<string, Unit>();
     const nam = attach(c);
-    await c.audioWorklet.addModule(asset('engine/gate.js'));
+    await addWorklets(c);
     let timer = 0;
     try {
       for (const [key, make] of makers(nam, r, k)) units.set(key, await make());
       const gate = makeGate(c), s = new AudioBufferSourceNode(c, { buffer: src });
       s.connect(gate);
-      const eq = makeEq(c, this.globals.eq);
-      eq.output.connect(c.destination);
-      wire(c, r, k, (key) => units.get(key)!, gate, eq.input);
-      turnKnobs(r, k, units, this.globals.tempo, gate);
+      wire(c, r, k, (key) => units.get(key)!, gate, end(c));
+      turnKnobs(r, k, units, tempo, gate);
       await Promise.all([...units.values()].map((u) => u.ready?.()));
       s.start(lead);
-      timer = window.setInterval(() => onProgress(Math.min(0.99, c.currentTime / total)), 200);
-      const out = await c.startRendering();
-      return toWav([0, 1].map((ch) => out.getChannelData(ch).subarray(lead * sr)), sr);
+      if (onProgress) timer = window.setInterval(() => onProgress(Math.min(0.99, c.currentTime / total)), 200);
+      return await c.startRendering();
     } finally { clearInterval(timer); units.forEach((u) => u.dispose()); }
+  }
+  /** How many dB bring a rig to the loudness every patch aims for, with always the same riff. 0 when it makes no sound. */
+  async levelOf(r: Rig): Promise<number> {
+    await this.queue; // the rig on screen loads first
+    const out = await this.bounce(r, await this.loadRiff('brit'), 0.5, 6.5, { on: false, bpm: 120 }, (c) => {
+      const shelf = new BiquadFilterNode(c, { type: 'highshelf', frequency: 1682, gain: 4 }), low = new BiquadFilterNode(c, { type: 'highpass', frequency: 38, Q: -6 });
+      shelf.connect(low).connect(c.destination);
+      return shelf;
+    });
+    const l = loudness(out, 48000 * 0.6);
+    return l < -60 ? 0 : +Math.max(-24, Math.min(24, LOUD - l)).toFixed(1);
   }
 
   private rec: { node: AudioWorkletNode; blocks: Float32Array[][]; end: Promise<void> } | null = null;

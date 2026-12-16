@@ -2,41 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { RIFFS } from '../catalog';
 import type { Engine, Status } from '../audio/engine';
 import { download } from '../audio/wav';
+import { noteOf, pitch } from '../audio/pitch';
 import { Icon } from './Icon';
 import { Meter } from './Meter';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
-/** Pitch by normalized autocorrelation, 60–1000 Hz. */
-function pitch(x: Float32Array, sr: number) {
-  let e = 0;
-  for (const v of x) e += v * v;
-  if (Math.sqrt(e / x.length) < 0.004) return null;
-  const max = Math.floor(sr / 60), min = Math.floor(sr / 1000), n = x.length - max, c = new Float32Array(max + 1);
-  let best = 0;
-  for (let lag = min; lag <= max; lag++) {
-    let s = 0, a = 0, b = 0;
-    for (let i = 0; i < n; i++) { s += x[i] * x[i + lag]; a += x[i] * x[i]; b += x[i + lag] * x[i + lag]; }
-    c[lag] = s / Math.sqrt(a * b + 1e-12);
-    best = Math.max(best, c[lag]);
-  }
-  if (best < 0.8) return null;
-  // first peak close to the best one, to avoid octave errors
-  let lag = min + 1;
-  while (lag < max && !(c[lag] > best * 0.93 && c[lag] >= c[lag - 1] && c[lag] >= c[lag + 1])) lag++;
-  const d = c[lag - 1] - 2 * c[lag] + c[lag + 1], f = sr / (lag + (d ? (c[lag - 1] - c[lag + 1]) / (2 * d) : 0)), m = 69 + 12 * Math.log2(f / 440), near = Math.round(m);
-  return { note: NOTES[((near % 12) + 12) % 12], cents: Math.round((m - near) * 100) };
-}
-
-export function Transport({ engine, riff, setRiff, playing, setPlaying, live, setLive, status, files, addFile, rigName }: {
+export function Transport({ engine, riff, setRiff, playing, setPlaying, openInput, live, setLive, status, files, addFile, rigName }: {
   engine: Engine; riff: string; setRiff: (id: string) => void; playing: boolean; setPlaying: (p: boolean) => void;
-  live: boolean; setLive: (l: boolean) => void; status: Status; files: { id: string; name: string }[]; addFile: (f: File) => void; rigName: string;
+  openInput: (id?: string) => Promise<string>; live: boolean; setLive: (l: boolean) => void; status: Status; files: { id: string; name: string }[]; addFile: (f: File) => void; rigName: string;
 }) {
   const wave = useRef<HTMLCanvasElement>(null), time = useRef<HTMLSpanElement>(null), pick = useRef<HTMLInputElement>(null);
   const [bare, setBare] = useState(false), [vol, setVol] = useState(0.7), [inGain, setInGain] = useState(0);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]), [device, setDevice] = useState(''), [err, setErr] = useState('');
-  const [tune, setTune] = useState<ReturnType<typeof pitch>>(null);
+  const [tune, setTune] = useState<ReturnType<typeof noteOf> | null>(null);
 
   useEffect(() => engine.setVolume(vol), [engine, vol]);
   useEffect(() => engine.setLiveGain(inGain), [engine, inGain, live]);
@@ -68,21 +47,18 @@ export function Transport({ engine, riff, setRiff, playing, setPlaying, live, se
 
   useEffect(() => {
     if (!live) return;
-    const x = new Float32Array(engine.tuner.fftSize);
-    const t = setInterval(() => { engine.tuner.getFloatTimeDomainData(x); setTune(pitch(x, engine.ctx.sampleRate)); }, 120);
+    const x = new Float32Array(engine.ear.fftSize);
+    const t = setInterval(() => { engine.ear.getFloatTimeDomainData(x); const f = pitch(x, engine.ctx.sampleRate); setTune(f ? noteOf(f) : null); }, 120);
     return () => clearInterval(t);
   }, [engine, live]);
 
   const step = (d: number) => { const all = [...RIFFS.map((r) => r.id), ...files.map((f) => f.id)]; setRiff(all[(all.indexOf(riff) + d + all.length) % all.length]); };
+  // the tuner may open the input too
+  useEffect(() => { if (live) void navigator.mediaDevices.enumerateDevices().then((l) => setDevices(l.filter((d) => d.kind === 'audioinput'))); }, [live]);
   const plug = async (id?: string) => {
     setErr('');
-    try {
-      const list = await engine.openLive(id);
-      setPlaying(false); setDevices(list); setLive(true);
-    } catch (e) {
-      setLive(false);
-      setErr((e as Error).name === 'NotAllowedError' ? 'O navegador bloqueou a entrada de áudio. Libere o microfone para este site e tente de novo.' : 'Nenhuma entrada de áudio encontrada. Conecte a interface e tente de novo.');
-    }
+    const why = await openInput(id);
+    if (why) setErr(why);
   };
   /** null: idle; a number: how far the render is (riffs) or the seconds recorded (live). */
   const [busy, setBusy] = useState<number | null>(null);

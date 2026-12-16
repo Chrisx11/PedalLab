@@ -85,6 +85,30 @@ export const PEDAL_ART: Record<string, Art> = {
   rv2: boss({ c: '#55585f', m: 'sparkle', ink: '#eceee6', neck: '#17181b', neckInk: '#eef1f5', cap: peg('#f1e7c4'), knobs: FOUR, title: [['Digital', 21, 51.4, 5.4, 28], ['Reverb', 36, 57.8, 7.6], ['RV-2', 12.4, 63, 4.8]] }),
   os2: boss({ c: '#f2b21f', ink: '#17120a', cap: peg('#f3ecd6'), knobs: spread(3, 13, 47).map((x) => [x, 14, 12.6, 9.6]), names: ['Drive', 'Tone', 'Level'], neck: '#17140e', neckInk: '#f6e7b8', title: [['OverDrive/', 45, 52.4, 6.4], ['Distortion', 40, 58.6, 6.4], ['OS-2', 12.6, 63.2, 4.6]] }),
 
+  oc2: boss({ c: '#7a4a26', ink: '#f6efe2', cap: disc(ALU), knobs: THREE, title: [['Octave', 42, 57, 8], ['OC-2', 13, 62.6, 4.8]] }),
+  bf2: boss({ c: '#6b5aa6', ink: '#f3f1fa', cap: disc(ALU), knobs: FOUR, title: [['Flanger', 44, 57, 8], ['BF-2', 12.6, 62.6, 4.8]] }),
+  whammy: {
+    w: 106, h: 100, ink: '#f6f2ee', cap: FLAT, ticks: 'arc', knobs: [[22, 80, 15, 11], [22, 22, 19, 14], [22, 52, 15, 11]], led: [40, 7, 3.2], jacks: [40, 11, 0],
+    boxes: [body(106, 100, '#b5161f', 'enamel', '4'), { at: [46, 3.6, 56, 92.8], c: '#0e0f11', m: 'print', r: '3' }, { at: [49, 6, 50, 88], c: '#222428', m: 'bevel ribs tilt', r: '3 3 4 4' }, { at: [49, 70, 50, 13], c: '#b5161f', m: 'print tilt', r: '0' }],
+    foots: [{ at: [49, 6, 50, 88], k: 'ghost' }],
+    draw: <g className="tilt-art"><T x={74} y={79.4} s={8.4} f="stencil" len={44}>WHAMMY</T></g>,
+  },
+  re201: {
+    w: 150, h: 78, ink: '#eef2ea', cap: { k: 'flat', c: '#1a1b1d', tip: '#f4f4f0' }, ticks: 'arc', knobs: [[62, 43, 16, 12], [89, 43, 16, 12], [116, 43, 16, 12], [26, 43, 22, 15]], led: [138, 26, 3.6], foots: [{ at: [131, 46, 14, 12], k: 'push' }], jacks: undefined,
+    boxes: [body(150, 78, '#141517', 'matte', '4'), { at: [4, 19, 142, 49], c: '#2f6a50', m: 'plate brushed', r: '1.5' }],
+    draw: <><T x={8} y={13.4} s={8} wt={850} wd={120} a="start" len={34}>Roland</T><T x={142} y={13.4} s={7.4} f="wide" a="end" len={62}>SPACE ECHO</T><T x={142} y={74.6} s={3.8} a="end" wt={600}>RE-201</T><D d="M45 23V64" s="#eef2ea70" w={0.5} /><T x={138} y={63.6} s={3} wt={600}>ECHO</T></>,
+  },
+  dl4: {
+    w: 150, h: 74, ink: '#eef6ee', cap: FLAT, knobs: [[34, 17, 15, 11.4], [62, 17, 15, 11.4], [90, 17, 15, 11.4], [118, 17, 15, 11.4]], led: [18, 49, 3], foots: [stomp(18, 61, 12.5), stomp(56, 61, 12.5), stomp(94, 61, 12.5), stomp(132, 61, 12.5)], jacks: undefined,
+    boxes: [body(150, 74, '#2c7a49', 'hammer', '5'), { at: [12, 5, 126, 27], c: '#133a22', m: 'print', r: '2' }],
+    draw: <><T x={75} y={45.6} s={12} wt={900} wd={125} len={30} k={-8}>DL4</T><T x={40} y={44.6} s={6.4} f="wide" len={26}>LINE 6</T><T x={112} y={44.6} s={5} wt={650} len={34}>Delay Modeler</T></>,
+  },
+  bigsky: {
+    w: 118, h: 88, ink: '#f4f8ff', cap: BLACK, knobs: [[20, 20, 18, 13], [46, 20, 18, 13], [72, 20, 18, 13], [98, 20, 18, 13]], led: [59, 62, 3.2, '#7fd0ff'], foots: [stomp(59, 73, 13), stomp(20, 73, 13), stomp(98, 73, 13)], jacks: [24, 11, 0],
+    boxes: [body(118, 88, '#2b62b4', 'brushed', '4')],
+    draw: <><T x={59} y={53} s={12} f="round" len={42}>BigSky</T><T x={20} y={58} s={3} wt={600}>A</T><T x={98} y={58} s={3} wt={600}>C</T><T x={110} y={84} s={4} a="end" wt={650} wd={120}>strymon</T></>,
+  },
+
   ts808: {
     w: 58, h: 100, ink: '#f1f6ee', cap: { k: 'flat', c: '#17181a', tip: '#fff' }, ticks: 'dots', knobs: [[12.6, 13.4, 15, 11], [29, 25, 14, -9], [45.4, 13.4, 15, 11]], led: [29, 5.4, 3.2], jacks: [40, 10, 1],
     boxes: [{ at: [2, 0, 54, 38], c: '#1c9d6c', m: 'metal enamel', r: '3 3 0 0' }, { at: [0, 35.4, 58, 64.6], c: '#1c9d6c', m: 'metal enamel', r: '3 3 4 4' }],

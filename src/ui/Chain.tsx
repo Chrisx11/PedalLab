@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent as RPointer } from 'react';
+import { useEffect, useRef, type PointerEvent as RPointer, type ReactNode } from 'react';
 import { ROUTINGS, show, type Routing } from '../catalog';
 import { useMine, type Mine } from '../library';
 import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, mineModels, pedalLook, type Look, type Model } from '../looks';
@@ -35,9 +35,9 @@ export const lookOf = (x: Item, rig: Rig, mine: Mine[]): Look => {
 
 export interface Drag { uid: string; x: number; y: number; zone: Zone; index: number }
 
-export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab, add, openMine, openIr }: {
+export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab, add, openMine, openIr, children }: {
   rig: Rig; sel: string; setSel: (s: string) => void; act: Actions; live: boolean; playing: boolean; engine: Engine; drag: Drag | null;
-  grab: (e: RPointer<HTMLElement>, id: string) => void; add: (z: Zone, index: number) => void; openMine: (id: string) => void; openIr: (s: CabSlot) => void;
+  grab: (e: RPointer<HTMLElement>, id: string) => void; add: (z: Zone, index: number) => void; openMine: (id: string) => void; openIr: (s: CabSlot) => void; /** Ends the row above the chain. */ children?: ReactNode;
 }) {
   const layout = layoutOf(rig), route = ROUTINGS.find((r) => r.id === layout);
   const scroller = useRef<HTMLDivElement>(null), mine = useMine();
@@ -96,6 +96,7 @@ export function Chain({ rig, sel, setSel, act, live, playing, engine, drag, grab
           </button>
         ))}
         <p>{route?.about ?? 'Linha personalizada.'} Arraste os módulos para qualquer ponto.</p>
+        {children}
       </div>
       <div className={`flow pulse${playing || live ? ' live' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         <div className="cell end"><i className="jack" /><small>{live ? 'Ao vivo' : 'Guitarra'}</small></div>

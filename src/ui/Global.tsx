@@ -5,7 +5,7 @@ import { pedalLook } from '../looks';
 import { pedalsOf, type Rig } from '../state';
 import { Icon } from './Icon';
 
-export type Panel = 'eq' | 'tempo' | null;
+export type Panel = 'eq' | 'tempo' | 'scenes' | null;
 type Tap = (t: number) => void;
 
 /** A tap counts when the finger lands, not when it leaves; the click is only for the keyboard. */
@@ -30,7 +30,7 @@ export function GlobalBar({ eq, tempo, beat, tap, panel, open }: { eq: Eq; tempo
 }
 
 /** Opens under the top bar and leaves the rest of the screen working, so the change is heard while it is made. */
-function Sheet({ title, close, tools, className, children }: { title: string; close: () => void; tools: ReactNode; className: string; children: ReactNode }) {
+export function Sheet({ title, close, tools, className, children }: { title: string; close: () => void; tools: ReactNode; className: string; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null, el = box.current!;

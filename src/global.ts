@@ -4,7 +4,8 @@ import type { Knobs, Pedal } from './state';
 /** What belongs to the whole app and not to a patch: the equalizer at the output and the tempo. */
 export interface Eq { on: boolean; low: number; lowF: number; mid: number; midF: number; midQ: number; high: number; highF: number; hp: number; lp: number; out: number }
 export interface Tempo { on: boolean; bpm: number }
-export interface Globals { eq: Eq; tempo: Tempo }
+/** `level`: bring every patch to the same loudness. */
+export interface Globals { eq: Eq; tempo: Tempo; level: boolean }
 
 export const HP_OFF = 20, LP_OFF = 20000, BPM = [40, 240] as const;
 export const FLAT: Eq = { on: true, low: 0, lowF: 120, mid: 0, midF: 800, midQ: 0.8, high: 0, highF: 4000, hp: HP_OFF, lp: LP_OFF, out: 0 };
@@ -35,6 +36,9 @@ export const FREE = 'off';
 const CLOCKED: Record<string, { knob: string; also?: string; kind: 'ms' | 'hz'; at: (v: number, p: Knobs) => number }> = {
   dd3: { knob: 'time', also: 'mode', kind: 'ms', at: (v, p) => { const a = law.dd3Ms(0, p.mode), b = law.dd3Ms(10, p.mode); return ((v - a) / (b - a)) * 10; } },
   cc: { knob: 'delay', kind: 'ms', at: (v) => (v - 20) / 58 },
+  re201: { knob: 'rate', kind: 'ms', at: (v) => (900 - v) / 82 },
+  dl4: { knob: 'time', kind: 'ms', at: (v) => (10 * Math.log(v / 60)) / Math.log(16) },
+  bf2: { knob: 'rate', kind: 'hz', at: (v) => (10 * Math.log(v / 0.06)) / Math.log(130) },
   p90: { knob: 'speed', kind: 'hz', at: (v) => (10 * Math.log(v / 0.1)) / Math.log(60) },
   ce2: { knob: 'rate', kind: 'hz', at: (v) => (10 * Math.log(v / 0.25)) / Math.log(20) },
   tr2: { knob: 'rate', kind: 'hz', at: (v) => (v - 1.5) / 0.95 },
@@ -59,7 +63,7 @@ export const heard = (p: Pedal, t: Tempo): Knobs => { const s = synced(p, t); re
 export const timeText = (s: { kind: 'ms' | 'hz'; value: number }) => (s.kind === 'ms' ? `${Math.round(s.value)} ms` : `${s.value.toFixed(s.value < 1 ? 2 : 1).replace('.', ',')} Hz`);
 
 const KEY = 'pedal-lab:global';
-const START: Globals = { eq: FLAT, tempo: { on: false, bpm: 120 } };
+const START: Globals = { eq: FLAT, tempo: { on: false, bpm: 120 }, level: true };
 const within = (v: unknown, [a, b]: readonly [number, number], d: number) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 export const loadGlobals = (): Globals => {
   try {
@@ -67,7 +71,7 @@ export const loadGlobals = (): Globals => {
     if (!g) return START;
     const eq = { ...FLAT, on: g.eq?.on !== false };
     for (const k of Object.keys(EQ_RANGE) as (keyof typeof EQ_RANGE)[]) eq[k] = within(g.eq?.[k], EQ_RANGE[k], FLAT[k]);
-    return { eq, tempo: { on: g.tempo?.on === true, bpm: within(g.tempo?.bpm, BPM, 120) } };
+    return { eq, tempo: { on: g.tempo?.on === true, bpm: within(g.tempo?.bpm, BPM, 120) }, level: g.level !== false };
   } catch { return START; }
 };
 export const storeGlobals = (g: Globals) => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { /* private window: it lasts until the page closes */ } };

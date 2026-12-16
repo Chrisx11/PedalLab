@@ -15,6 +15,14 @@ Testado no Chromium (Chrome e Edge usam o mesmo motor). Firefox e Safari ainda n
 
 "EQ global" e o tempo (botão "Tap", tecla T ou valor digitado) ficam no topo, valem para todos os patches e são guardados no navegador. O EQ age depois de todo o rig e entra no áudio baixado. Os delays seguem o tempo em semínimas; a figura de cada pedal, ou "Livre", fica salva no patch.
 
+"Cenas" guardam até quatro regulagens do mesmo patch: pedais ligados, knobs e volume. Troque nos botões acima da cadeia ou com as teclas 1 a 4. A cadeia não é recarregada, e ecos e reverbs soam até o fim.
+
+"Igualar volume" deixa os patches com a mesma altura. O app toca sempre o mesmo riff por cada um e mede em LUFS (meta de −17). Um patch novo é medido ao abrir e de novo ao salvar; as cenas usam a medida da primeira.
+
+A posição do microfone, na edição do gabinete, é uma aproximação por filtros sobre a resposta original, não outra gravação.
+
+"Afinador" ocupa a tela toda, com afinações alternativas, Lá de 430 a 450 Hz e a opção de silenciar o som.
+
 ## Capturas
 
 O app traz capturas de pedais e amps da comunidade e aceita as suas, em pedais e amps: `.nam` (Neural Amp Modeler), `.json` de Proteus, NeuralPi e AIDA-X, ou um `.zip` com várias. As importadas ficam no navegador (IndexedDB); links de patch levam só o nome delas.
@@ -29,8 +37,10 @@ Para refazer a coleção a partir das bibliotecas originais, veja o começo de `
 - `src/looks.ts`: nome e família de cada modelo na tela
 - `src/art/`: desenho da frente de cada pedal, amp e gabinete, feito em SVG e CSS a partir de fotos; as posições seguem a unidade real
 - `src/global.ts`: EQ global e tempo, com a conta que liga o tempo a cada pedal
-- `src/state.ts`: patches de fábrica
+- `src/state.ts`: patches de fábrica; `trim` é o ajuste de volume de cada um, medido com `await engine.levelOf(rig)`
+- `src/scenes.ts`: cenas do patch
 - `src/audio/units.ts`: som de cada equipamento
+- `public/engine/fx.js`: flanger e transposição de altura, em AudioWorklet
 - `src/audio/trim.ts`: volume de cada equipamento em relação aos outros
 
 ## Licenças

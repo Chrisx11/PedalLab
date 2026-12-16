@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { highCut, law, lowCut, stepOf } from '../catalog';
 import type { Tag } from '../looks';
 import { isSlot, type Cab, type Knobs, type Rig } from '../state';
-import { ampEq, cabBuffer } from '../audio/units';
+import { ampEq, cabBuffer, micEq } from '../audio/units';
 import type { Engine } from '../audio/engine';
 
 /** What the little screen draws along with the live signal. Curves use the same numbers as the sound engine. */
@@ -48,16 +48,17 @@ function viewOf(tag: Tag, id: string, p: Knobs, gate: number, ir: Float32Array |
     case 'CMP': { if (!('sens' in p || 'sustain' in p)) return { kind: 'wave', label: 'Onda na saída do pedal' }; const t = id === 'dyna' ? -22 - p.sens * 3.2 : -20 - p.sustain * 3.2, r = id === 'dyna' ? 4 + p.sens : 6; return { kind: 'curve', out: (d) => (d < t ? d : t + (d - t) / r), label: `Comprime acima de ${Math.round(t)} dB` }; }
     case 'WAH': return { kind: 'freq', db: response([['bandpass', law.wahHz(p.pos), 0, 4.5]]), range: [-30, 6], label: p.hz ?? law.autoWahHz(p.auto) ? `Vai e vem a ${num(p.hz ?? law.autoWahHz(p.auto), 'Hz')}` : `Pico em ${Math.round(law.wahHz(p.pos))} Hz` };
     case 'AMP': return { kind: 'freq', db: response(ampEq(p)), range: [-16, 16], label: 'Equalização e espectro' };
-    case 'CAB': { const cut = response([['highpass', lowCut(p.low), 0, 0.7], ['lowpass', highCut(p.high), 0, 0.7]]); return { kind: 'freq', db: (f) => cut(f) + (ir ? ir[slotOf(f)] : 0), range: [-42, 6], label: 'Resposta do falante' }; }
+    case 'CAB': { const cut = response([['highpass', lowCut(p.low), 0, 0.7], ['lowpass', highCut(p.high), 0, 0.7], ...micEq(p)]); return { kind: 'freq', db: (f) => cut(f) + (ir ? ir[slotOf(f)] : 0), range: [-42, 6], label: 'Resposta do falante' }; }
     case 'DLY': {
-      const cc = id === 'cc', t = p.ms ?? (cc ? law.carbonMs(p.delay) : law.dd3Ms(p.time, p.mode)), fb = cc ? p.regen * 0.096 : p.fback * 0.092, wet = cc ? p.mix * 0.13 : p.level * 0.1, span = Math.max(400, t * 6);
+      const [own, fb, wet] = id === 'cc' ? [law.carbonMs(p.delay), p.regen * 0.096, p.mix * 0.13] : id === 're201' ? [law.tapeMs(p.rate), p.intensity * 0.094, p.echo * 0.14] : id === 'dl4' ? [law.pingMs(p.time), p.repeats * 0.093, p.mix * 0.15] : [law.dd3Ms(p.time, p.mode), p.fback * 0.092, p.level * 0.1];
+      const t = p.ms ?? own, span = Math.max(400, t * 6);
       return { kind: 'taps', taps: Array.from({ length: 40 }, (_, i): [number, number] => [t * (i + 1), wet * Math.pow(fb, i)]).filter(([x, a]) => x <= span && a > 0.01), span, label: `Repete a cada ${Math.round(t)} ms` };
     }
-    case 'RVB': { const m = stepOf(p.mode, 4), s = m === 0 ? 0.25 + p.time * 0.07 : m === 1 ? 1 + p.time * 0.35 : 2.4 * (0.3 + p.time * 0.07); return { kind: 'tail', seconds: s, wet: Math.min(1, 0.15 + p.level * 0.085), label: m < 2 ? `Cauda de ${num(s, 's')}` : 'Cauda' }; }
+    case 'RVB': { if (id === 'bigsky') return { kind: 'tail', seconds: law.skySeconds(p.decay), wet: Math.min(1, 0.15 + p.mix * 0.085), label: `Cauda de ${num(law.skySeconds(p.decay), 's')}${p.shimmer >= 0.1 ? ', com oitava' : ''}` }; const m = stepOf(p.mode, 4), s = m === 0 ? 0.25 + p.time * 0.07 : m === 1 ? 1 + p.time * 0.35 : 2.4 * (0.3 + p.time * 0.07); return { kind: 'tail', seconds: s, wet: Math.min(1, 0.15 + p.level * 0.085), label: m < 2 ? `Cauda de ${num(s, 's')}` : 'Cauda' }; }
     case 'MOD': {
       const tri = (x: number) => (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * x));
       if (id === 'tr2') { const r = p.hz ?? law.tremHz(p.rate), k = 0.5 + Math.pow(p.wave / 10, 2) * 24, d = p.depth / 10; return { kind: 'lfo', y: (t) => 1 - d / 2 + (d / 2) * (Math.tanh(k * tri(r * t)) / Math.tanh(k)), label: `Balanço de ${num(r, 'Hz')}` }; }
-      const ce = id === 'ce2', r = p.hz ?? (ce ? law.chorusHz(p.rate) : law.phaseHz(p.speed)), d = ce ? p.depth / 10 : 1;
+      const ce = id === 'ce2' || id === 'bf2', r = p.hz ?? (id === 'bf2' ? law.flangeHz(p.rate) : ce ? law.chorusHz(p.rate) : law.phaseHz(p.speed)), d = ce ? p.depth / 10 : 1;
       return { kind: 'lfo', y: (t) => 0.5 + 0.45 * d * (ce ? tri(r * t) : Math.sin(2 * Math.PI * r * t)), label: `Balanço de ${num(r, 'Hz')}` };
     }
     default: return { kind: 'wave', label: 'Onda na saída do pedal' };

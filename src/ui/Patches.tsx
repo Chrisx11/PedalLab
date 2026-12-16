@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { PRESETS, isSlot, itemsOf, type Amp, type Cab, type Item, type Rig } from '../state';
+import { addScene, scenesOf, type Scene } from '../scenes';
 import { Icon } from './Icon';
 
 const slot = (i: number) => `${String(Math.floor(i / 4) + 1).padStart(2, '0')}-${'ABCD'[i % 4]}`;
 /** Everything that makes the sound, without the ids generated at run time. */
 const print = (r: Rig) => {
-  const line = (l: Item[]) => l.map((x) => (isSlot(x) ? x : [x.id, x.voice, x.on, Object.values(x.p), x.div])), cfg = (x: Amp | Cab) => [x.id, 'voice' in x ? x.voice : x.ir, Object.values(x.p)];
-  return JSON.stringify([r.split, r.gate, line(r.pre), line(r.a), line(r.b), line(r.post), itemsOf(r).filter(isSlot).map((s) => cfg(r[s]))]);
+  const line = (l: Item[]) => l.map((x) => (isSlot(x) ? x : [x.id, x.voice])), cfg = (x: Amp | Cab) => [x.id, 'voice' in x ? x.voice : x.ir];
+  const all = r.scenes?.length ? scenesOf(r) : scenesOf(addScene(r)).slice(0, 1), items = itemsOf(r);
+  const set = (s: Scene) => [s.name, s.gate, s.vol, items.map((x) => { const m = s.mods[isSlot(x) ? x : x.uid]; return m && [Object.values(m.p), m.on, m.div]; })];
+  return JSON.stringify([r.split, line(r.pre), line(r.a), line(r.b), line(r.post), items.filter(isSlot).map((s) => cfg(r[s])), all.map(set)]);
 };
 
 export interface Patch { no: string; name: string; style: string; about?: string; make: () => Rig; mine: boolean; print: string }
@@ -18,8 +21,8 @@ export const currentOf = (list: Patch[], rig: Rig) => {
   return { patch: p as Patch | undefined, edited: !p || p.print !== print(rig) };
 };
 
-export function Patches({ list, rig, open, close, load, save, erase, credits }: {
-  list: Patch[]; rig: Rig; open: boolean; close: () => void; load: (p: Patch) => void; save: (name: string) => void; erase: (name: string) => void; credits: () => void;
+export function Patches({ list, rig, open, close, load, save, erase, credits, level, setLevel }: {
+  list: Patch[]; rig: Rig; open: boolean; close: () => void; load: (p: Patch) => void; save: (name: string) => void; erase: (name: string) => void; credits: () => void; level: boolean; setLevel: (on: boolean) => void;
 }) {
   const [q, setQ] = useState(''), [name, setName] = useState(rig.name), { patch, edited } = currentOf(list, rig);
   useEffect(() => setName(rig.name), [rig.name]);
@@ -38,6 +41,7 @@ export function Patches({ list, rig, open, close, load, save, erase, credits }: 
         ))}
         {!hits.length && <p>Nenhum patch encontrado.</p>}
       </div>
+      <button className="switch" role="switch" aria-checked={level} onClick={() => setLevel(!level)} title="Deixa todos os patches com a mesma altura de som, para comparar timbres"><i aria-hidden />Igualar volume</button>
       <form className="save" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save(name); }}>
         {patch?.about && <p>{patch.about}.</p>}
         <label htmlFor="patch-name">{edited ? 'Salvar alterações como' : 'Nome do patch'}</label>

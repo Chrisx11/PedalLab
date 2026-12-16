@@ -10,7 +10,7 @@ export interface Param {
   fmt?: (v: number) => string;
 }
 
-export type PedalKind = 'Dinâmica' | 'Drive' | 'Fuzz e distorção' | 'Modulação' | 'Ambiência';
+export type PedalKind = 'Dinâmica' | 'Drive' | 'Fuzz e distorção' | 'Oitava e pitch' | 'Modulação' | 'Ambiência';
 
 /** `by`: who made the capture. `knob`: it was trained with the gain knob, so that knob is the real one. */
 export interface Voice { id: string; label: string; nam: string; by?: string; knob?: boolean }
@@ -49,8 +49,17 @@ export const law = {
   chorusHz: (v: number) => 0.25 * Math.pow(20, v / 10),
   tremHz: (v: number) => 1.5 + v * 0.95,
   wahHz: (v: number) => 350 * Math.pow(6.6, v / 10),
+  flangeMs: (v: number) => 0.8 * Math.pow(12, v / 10),
+  flangeHz: (v: number) => 0.06 * Math.pow(130, v / 10),
+  tapeMs: (v: number) => 900 - 82 * v,
+  pingMs: (v: number) => 60 * Math.pow(16, v / 10),
+  skySeconds: (v: number) => 1.5 + v * 0.75,
   autoWahHz: (v: number) => (v < 0.3 ? 0 : 0.3 + v * 0.5),
 };
+
+/** Semitones the pedal bends to when pushed all the way. */
+export const WHAMMY = [12, 24, 7, 5, -5, -12, -24];
+const bend = (v: number) => `${Math.round(v * 10)}%`;
 
 const OWN: (Omit<PedalDef, 'voices'> & { nam?: string })[] = [
   {
@@ -132,6 +141,18 @@ const OWN: (Omit<PedalDef, 'voices'> & { nam?: string })[] = [
     about: 'A motosserra do death metal sueco.',
   },
   {
+    id: 'oc2', brand: 'Boss', name: 'OC-2 Octave', kind: 'Oitava e pitch',
+    params: [P('oct2', 'Oct 2', 0), P('oct1', 'Oct 1', 6), P('direct', 'Direct', 7)],
+    source: 'Modelo DSP: som transposto uma e duas oitavas abaixo. Diferente do original, aceita acordes.',
+    about: 'Soma uma oitava abaixo, ou duas. Com uma nota por vez, a guitarra vira baixo.',
+  },
+  {
+    id: 'whammy', brand: 'DigiTech', name: 'Whammy', kind: 'Oitava e pitch',
+    params: [P('pos', 'Pedal', 10, { fmt: bend }), P('mode', 'Modo', 0, { steps: ['+1 oitava', '+2 oitavas', '+5ª', '+4ª', '−4ª', '−1 oitava', '−2 oitavas'] }), P('mix', 'Mix', 10, { fmt: bend })],
+    source: 'Modelo DSP: transposição de altura que aceita acordes.',
+    about: 'O Pedal sobe ou desce a nota até o intervalo do Modo. Com o Mix na metade, vira harmonia.',
+  },
+  {
     id: 'p90', brand: 'MXR', name: 'Phase 90', kind: 'Modulação',
     params: [P('speed', 'Speed', 3, { fmt: (v) => hz(law.phaseHz(v)) })],
     source: 'Modelo DSP: quatro estágios passa-tudo com realimentação.',
@@ -142,6 +163,12 @@ const OWN: (Omit<PedalDef, 'voices'> & { nam?: string })[] = [
     params: [P('rate', 'Rate', 3, { fmt: (v) => hz(law.chorusHz(v)) }), P('depth', 'Depth')],
     source: 'Modelo DSP: linha de atraso curta modulada.',
     about: 'Movimento largo e macio. Essencial no limpo dos anos 80.',
+  },
+  {
+    id: 'bf2', brand: 'Boss', name: 'BF-2 Flanger', kind: 'Modulação',
+    params: [P('manual', 'Manual', 5, { fmt: (v) => `${law.flangeMs(v).toFixed(1).replace('.', ',')} ms` }), P('depth', 'Depth', 6), P('rate', 'Rate', 2.5, { fmt: (v) => hz(law.flangeHz(v)) }), P('res', 'Res', 6)],
+    source: 'Modelo DSP: atraso muito curto em movimento, com realimentação.',
+    about: 'O som de avião passando. Com Rate baixo e Res alto, varre os acordes devagar.',
   },
   {
     id: 'tr2', brand: 'Boss', name: 'TR-2 Tremolo', kind: 'Modulação',
@@ -162,13 +189,31 @@ const OWN: (Omit<PedalDef, 'voices'> & { nam?: string })[] = [
     about: 'Repetições idênticas e definidas. O Mode escolhe o tempo máximo.',
   },
   {
+    id: 're201', brand: 'Roland', name: 'RE-201 Space Echo', kind: 'Ambiência',
+    params: [P('rate', 'Repeat Rate', 6, { fmt: (v) => ms(law.tapeMs(v)) }), P('intensity', 'Intensity', 4), P('echo', 'Echo Volume', 4), P('heads', 'Mode', 0, { steps: ['1 cabeça', '2 cabeças', '3 cabeças'] })],
+    source: 'Modelo DSP: eco com saturação, perda de agudo e a oscilação de velocidade de uma fita. Tem só os modos de eco, sem o reverb do original.',
+    about: 'Eco de fita: cada volta fica mais quente e balança um pouco. O Mode soma cabeças e cria ritmos.',
+  },
+  {
+    id: 'dl4', brand: 'Line 6', name: 'DL4 Delay Modeler', kind: 'Ambiência',
+    params: [P('time', 'Time', 6.5, { fmt: (v) => ms(law.pingMs(v)) }), P('repeats', 'Repeats', 5), P('tone', 'Tone', 6), P('mix', 'Mix', 4)],
+    source: 'Modelo DSP. Do original, aqui está só o modo Ping Pong.',
+    about: 'Ping-pong: cada repetição pula de um lado para o outro. Deixe depois do amp e use fones para ouvir.',
+  },
+  {
     id: 'rv2', brand: 'Boss', name: 'RV-2 Digital Reverb', kind: 'Ambiência',
     params: [P('level', 'E. Level', 3), P('eq', 'EQ'), P('time', 'R. Time'), P('mode', 'Mode', 4, { steps: ['Sala', 'Hall', 'Placa', 'Mola'] })],
     source: 'Placa e mola usam respostas reais de uma EMT 140 e de um reverb Fender, da biblioteca TONE3000. Sala e hall são sintetizados. Os modos não são os do pedal original.',
     about: 'Espaço, do quarto à catedral.',
   },
+  {
+    id: 'bigsky', brand: 'Strymon', name: 'BigSky', kind: 'Ambiência',
+    params: [P('decay', 'Decay', 5, { fmt: (v) => `${law.skySeconds(v).toFixed(1).replace('.', ',')} s` }), P('tone', 'Tone'), P('shimmer', 'Shimmer', 5), P('mix', 'Mix', 4)],
+    source: 'Modelo DSP: hall sintetizado que volta para si mesmo uma oitava acima. Do original, aqui está só o modo Shimmer.',
+    about: 'Shimmer: o reverb cresce em oitavas, como um órgão atrás da guitarra.',
+  },
 ];
-export const KINDS: PedalKind[] = ['Dinâmica', 'Drive', 'Fuzz e distorção', 'Modulação', 'Ambiência'];
+export const KINDS: PedalKind[] = ['Dinâmica', 'Drive', 'Fuzz e distorção', 'Oitava e pitch', 'Modulação', 'Ambiência'];
 
 export type AmpKind = 'Limpos' | 'Crunch' | 'Alto ganho';
 export const AMP_KINDS: AmpKind[] = ['Limpos', 'Crunch', 'Alto ganho'];
@@ -223,6 +268,12 @@ export const CAB_PARAMS: Param[] = [
   P('low', 'Corte grave', 3, { fmt: (v) => `${Math.round(lowCut(v))} Hz` }),
   P('high', 'Corte agudo', 7, { fmt: (v) => `${(highCut(v) / 1000).toFixed(1).replace('.', ',')} kHz` }),
   P('level', 'Volume'),
+];
+
+/** Where the mic stands. At the defaults the response plays as it was recorded; the rest is a filter over it, not another recording. */
+export const MIC_PARAMS: Param[] = [
+  P('mic', 'Posição', 4, { fmt: (v) => (v < 1.5 ? 'centro' : v < 3.5 ? 'quase centro' : v <= 4.5 ? 'original' : v < 8 ? 'meio do cone' : 'borda') }),
+  P('dist', 'Distância', 0, { fmt: (v) => (v < 0.1 ? 'original' : `${Math.round(3 * Math.pow(33, v / 10))} cm`) }),
 ];
 
 const OWN_CABS: CabDef[] = [

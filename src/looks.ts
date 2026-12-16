@@ -3,7 +3,7 @@ import data from './captures.json';
 import type { Mine } from './library';
 
 /** Module families. */
-export type Tag = 'CMP' | 'WAH' | 'DRV' | 'DST' | 'MOD' | 'DLY' | 'RVB' | 'NR' | 'AMP' | 'CAB';
+export type Tag = 'CMP' | 'WAH' | 'DRV' | 'DST' | 'PIT' | 'MOD' | 'DLY' | 'RVB' | 'NR' | 'AMP' | 'CAB';
 
 /** How a model is called on screen and which family it belongs to. Its drawing lives in src/art, under the same id. */
 export interface Look { id: string; name: string; what: string; tag: Tag; }
@@ -25,11 +25,17 @@ const PEDAL = looks({
   mt2: ['Boss MT-2', 'Distorção', 'DST'],
   hm2b: ['Boss HM-2W', 'Distorção', 'DST'],
   p90: ['MXR Phase 90', 'Phaser', 'MOD'],
+  oc2: ['Boss OC-2', 'Oitavador', 'PIT'],
+  whammy: ['DigiTech Whammy', 'Pitch', 'PIT'],
+  bf2: ['Boss BF-2', 'Flanger', 'MOD'],
   ce2: ['Boss CE-2', 'Chorus', 'MOD'],
   tr2: ['Boss TR-2', 'Trêmolo', 'MOD'],
   cc: ['MXR Carbon Copy', 'Delay', 'DLY'],
   dd3: ['Boss DD-3', 'Delay', 'DLY'],
+  re201: ['Roland RE-201', 'Eco de fita', 'DLY'],
+  dl4: ['Line 6 DL4', 'Delay ping-pong', 'DLY'],
   rv2: ['Boss RV-2', 'Reverb', 'RVB'],
+  bigsky: ['Strymon BigSky', 'Reverb shimmer', 'RVB'],
   ...Object.fromEntries(data.pedals.map((p) => [p.id, [p.short, p.what, p.kind === 'Dinâmica' ? 'CMP' : p.kind === 'Drive' ? 'DRV' : 'DST'] as Row[string]])),
   custom: ['Captura', 'Sua captura', 'DRV'],
 });

@@ -6,6 +6,7 @@ import { useMine } from '../library';
 import { Face, artOf } from './Face';
 import { Icon } from './Icon';
 import { Knob } from './Knob';
+import { MicPad } from './Mic';
 import { DivSelect } from './Global';
 import { clocked, divOf, heard, synced, timeText, type Tempo } from '../global';
 import { Scope } from './Scope';
@@ -62,6 +63,7 @@ export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr 
     if (d.id !== 'custom') origin = { brand: d.brand, name: d.name, photo: d.photo, source: d.source, neural: false, noun: 'o gabinete' };
     const pair = pairOf(rig, sel);
     extra = <>
+      <MicPad p={c.p} set={(v) => act.patch({ [sel]: { ...c, p: { ...c.p, ...v } } }, `${sel}.mic`)} />
       {d.irs.length > 1 && <Choice label="Resposta" value={c.ir} options={d.irs} set={(ir) => act.patch({ [sel]: { ...c, ir } })} />}
       {pair && pair !== c.id && <div className="choice"><span>Par do amp</span><button onClick={() => act.model(sel, pair)}>Usar {cabLook(pair).name}</button></div>}
     </>;

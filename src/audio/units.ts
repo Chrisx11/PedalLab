@@ -1,5 +1,5 @@
 import { IrNode, fetchIr, fetchModel } from 'neural-amp-modeler-wasm';
-import { ampDef, asset, cabDef, highCut, law, lowCut, pedalDef, stepOf } from '../catalog';
+import { ampDef, asset, WHAMMY, cabDef, highCut, law, lowCut, pedalDef, stepOf } from '../catalog';
 import type { Amp, Cab, Knobs, Pedal } from '../state';
 import { loadCapture, type Capture, type Nam } from './nam';
 import { mineOf, ready as libraryReady } from '../library';
@@ -83,6 +83,21 @@ const compressor = (c: BaseAudioContext) => {
   return { comp, out: gain(c) };
 };
 
+/** A worklet of public/engine/fx.js. */
+const fx = (c: BaseAudioContext, name: string) => new AudioWorkletNode(c, `pedal-lab-${name}`);
+/** Moves the pitch by a ratio: 2 is an octave up. */
+const shifter = (c: BaseAudioContext) => { const n = fx(c, 'pitch'); return { n, ratio: n.parameters.get('ratio')! }; };
+/** A convolver whose response is remade shortly after its knobs stop moving. */
+function space(c: BaseAudioContext, make: (key: string) => AudioBuffer | Promise<AudioBuffer>) {
+  const conv = new ConvolverNode(c);
+  let key = '', timer = 0, dead = false, loading = Promise.resolve();
+  const load = async (k: string) => { key = k; const b = await make(k); if (!dead && key === k) conv.buffer = b; };
+  return {
+    conv, ready: () => loading, stop: () => { dead = true; clearTimeout(timer); },
+    to(k: string) { if (key === k) return; clearTimeout(timer); if (!key) loading = load(k); else timer = window.setTimeout(() => { loading = load(k); }, 120); },
+  };
+}
+
 /** Circuit-style models for the gear without a free neural capture. */
 const DSP: Record<string, Maker> = {
   wah2(c) {
@@ -139,6 +154,22 @@ const DSP: Record<string, Maker> = {
     line(i, ...ap, wet, o); line(i, dry, o); line(ap[3], z, fb, ap[0]); osc.connect(d); ap.forEach((a) => d.connect(a.detune));
     return { in: i, out: o, stop: () => osc.stop(), set(p) { glide(osc.frequency, p.hz ?? law.phaseHz(p.speed)); } };
   },
+  bf2(c) {
+    const i = gain(c), o = gain(c, 0.72), f = fx(c, 'flanger'), set = (k: string, v: number) => f.parameters.get(k)!.setTargetAtTime(v, 0, 0.02);
+    line(i, o); line(i, f, o);
+    return { in: i, out: o, set(p) { set('ms', law.flangeMs(p.manual)); set('depth', p.depth / 10); set('rate', p.hz ?? law.flangeHz(p.rate)); set('res', p.res * 0.088); } };
+  },
+  oc2(c) {
+    const i = gain(c), o = gain(c), one = shifter(c), two = shifter(c), l1 = bq(c, 'lowpass', 1100), l2 = bq(c, 'lowpass', 700), g1 = gain(c), g2 = gain(c), d = gain(c);
+    one.ratio.value = 0.5; two.ratio.value = 0.25;
+    line(i, d, o); line(i, one.n, l1, g1, o); line(i, two.n, l2, g2, o);
+    return { in: i, out: o, set(p) { glide(g1.gain, p.oct1 * 0.15); glide(g2.gain, p.oct2 * 0.17); glide(d.gain, p.direct * 0.1); } };
+  },
+  whammy(c) {
+    const i = gain(c), o = gain(c), s = shifter(c), wet = gain(c), dry = gain(c, 0);
+    line(i, dry, o); line(i, s.n, wet, o);
+    return { in: i, out: o, set(p) { s.ratio.setTargetAtTime(Math.pow(2, (WHAMMY[stepOf(p.mode, WHAMMY.length)] * p.pos) / 120), 0, 0.012); const m = (p.mix / 10) * (Math.PI / 2); glide(wet.gain, Math.sin(m)); glide(dry.gain, Math.cos(m)); } };
+  },
   ce2(c) {
     const i = gain(c), o = gain(c), z = new DelayNode(c, { delayTime: 0.0075, maxDelayTime: 0.05 }), l = bq(c, 'lowpass', 7000), wet = gain(c, 0.62), dry = gain(c, 0.78), osc = lfo(c, 'triangle'), d = gain(c);
     line(i, dry, o); line(i, z, l, wet, o); line(osc, d, z.delayTime);
@@ -163,18 +194,42 @@ const DSP: Record<string, Maker> = {
     line(i, o); line(i, z, l, wet, o); line(l, fb, z);
     return { in: i, out: o, set(p) { glide(z.delayTime, (p.ms ?? law.dd3Ms(p.time, p.mode)) / 1000, 0.03); glide(fb.gain, p.fback * 0.092); glide(wet.gain, p.level * 0.1); } };
   },
+  re201(c) {
+    const i = gain(c), o = gain(c), z = [1 / 3, 1 / 2, 2 / 3, 1].map((k) => ({ k, n: new DelayNode(c, { maxDelayTime: 2, delayTime: 0.4 * k }), g: gain(c, 0) })), last = z[3],
+      [pre, tape] = clip(c, (x) => Math.tanh(x * 1.4) / 1.4), hp = bq(c, 'highpass', 130), lp = bq(c, 'lowpass', 3200), fb = gain(c), heads = gain(c), wet = gain(c), wow = lfo(c), flutter = lfo(c), dw = gain(c, 0.0011), df = gain(c, 0.00012);
+    wow.frequency.value = 0.55; flutter.frequency.value = 6.3;
+    line(i, o); line(i, pre); line(tape, hp, lp);
+    z.forEach((h) => { line(lp, h.n, h.g, heads); wow.connect(dw).connect(h.n.delayTime); flutter.connect(df).connect(h.n.delayTime); });
+    line(last.n, fb, pre); line(heads, wet, o);
+    return { in: i, out: o, stop: () => { wow.stop(); flutter.stop(); }, set(p) {
+      const t = (p.ms ?? law.tapeMs(p.rate)) / 1000, on = [[3], [1, 3], [0, 2, 3]][stepOf(p.heads, 3)];
+      // the motor takes a while to change speed, and bends the notes on the tape
+      z.forEach((h, n) => { glide(h.n.delayTime, t * h.k, 0.2); glide(h.g.gain, on.includes(n) ? 1 / Math.sqrt(on.length) : 0); });
+      glide(fb.gain, p.intensity * 0.094); glide(wet.gain, p.echo * 0.14);
+    } };
+  },
+  dl4(c) {
+    const i = gain(c), o = gain(c), mono = new GainNode(c, { channelCount: 1, channelCountMode: 'explicit' }), l = new DelayNode(c, { maxDelayTime: 2, delayTime: 0.4 }), r = new DelayNode(c, { maxDelayTime: 2, delayTime: 0.4 }), t = bq(c, 'lowpass', 5000), fb = gain(c), step = gain(c), both = new ChannelMergerNode(c, { numberOfInputs: 2 }), wet = gain(c);
+    // one echo feeds the other, so each side rings every second repeat
+    line(i, o); line(i, mono, l, t, step, r, fb, l); t.connect(both, 0, 0); r.connect(both, 0, 1); line(both, wet, o);
+    return { in: i, out: o, set(p) { const s = (p.ms ?? law.pingMs(p.time)) / 1000; glide(l.delayTime, s, 0.05); glide(r.delayTime, s, 0.05); glide(step.gain, p.repeats * 0.093); glide(fb.gain, p.repeats * 0.093); glide(t.frequency, 900 * Math.pow(11, p.tone / 10)); glide(wet.gain, p.mix * 0.15); } };
+  },
+  bigsky(c) {
+    const i = gain(c), o = gain(c), hp = bq(c, 'highpass', 180), s = space(c, (k) => roomIr(c, +k, 0.06)), t = bq(c, 'highshelf', 2500), wet = gain(c), up = shifter(c), h2 = bq(c, 'highpass', 350), l2 = bq(c, 'lowpass', 5200), z = new DelayNode(c, { maxDelayTime: 0.2, delayTime: 0.05 }), shim = gain(c, 0), soft = new WaveShaperNode(c, { curve: Float32Array.from({ length: 513 }, (_, n) => Math.tanh((n - 256) / 51.2) / 5) });
+    up.ratio.value = 2;
+    line(i, o); line(i, hp, s.conv, t, wet, o); line(s.conv, up.n, h2, l2, z, shim, soft, s.conv);
+    return { in: i, out: o, ready: s.ready, stop: s.stop, set(p) { s.to((Math.round(law.skySeconds(p.decay) * 2) / 2).toFixed(1)); glide(t.gain, (p.tone - 5) * 2.4); glide(shim.gain, p.shimmer * 0.11 * Math.min(1, 5.25 / law.skySeconds(p.decay))); glide(wet.gain, p.mix * p.mix * 0.028); } };
+  },
   rv2(c) {
-    const i = gain(c), o = gain(c), conv = new ConvolverNode(c), t = bq(c, 'highshelf', 2500), h = bq(c, 'highpass', 150), wet = gain(c);
-    line(i, o); line(i, h, conv, t, wet, o);
-    let key = '', timer = 0, dead = false, loading = Promise.resolve();
-    const load = async (mode: number, time: number) => {
-      const k = `${mode}:${time}`; key = k;
-      const b = mode === 0 ? roomIr(c, 0.25 + time * 0.07, 0.002) : mode === 1 ? roomIr(c, 1 + time * 0.35, 0.02) : shorten(await fetchIr(c, asset(`ir/${mode === 2 ? 'plate' : 'spring'}.wav`)), 0.3 + time * 0.07);
-      if (!dead && key === k) conv.buffer = b;
-    };
-    return { in: i, out: o, ready: () => loading, stop: () => { dead = true; clearTimeout(timer); }, set(p) {
-      const mode = stepOf(p.mode, 4), time = Math.round(p.time * 2) / 2;
-      if (key !== `${mode}:${time}`) { clearTimeout(timer); if (!key) loading = load(mode, time); else timer = window.setTimeout(() => { loading = load(mode, time); }, 120); }
+    const i = gain(c), o = gain(c), t = bq(c, 'highshelf', 2500), h = bq(c, 'highpass', 150), wet = gain(c);
+    const s = space(c, async (k) => {
+      const [mode, time] = k.split(':').map(Number);
+      return mode === 0 ? roomIr(c, 0.25 + time * 0.07, 0.002) : mode === 1 ? roomIr(c, 1 + time * 0.35, 0.02) : shorten(await fetchIr(c, asset(`ir/${mode === 2 ? 'plate' : 'spring'}.wav`)), 0.3 + time * 0.07);
+    });
+    line(i, o); line(i, h, s.conv, t, wet, o);
+    return { in: i, out: o, ready: s.ready, stop: s.stop, set(p) {
+      const mode = stepOf(p.mode, 4);
+      s.to(`${mode}:${Math.round(p.time * 2) / 2}`);
       glide(t.gain, (p.eq - 5) * 2.4); glide(wet.gain, p.level * p.level * 0.028 * (mode === 3 ? 0.8 : 1));
     } };
   },
@@ -227,16 +282,17 @@ export async function makePedal(engine: Nam, pedal: Pedal): Promise<Unit> {
   const core = src ? await namPedal(engine, pedal.id, src.json) : own ? wireOnly(c) : DSP[pedal.id](c);
   // the first voice of the original pedals keeps its hand-measured level
   const fix = voice && voice === voices[0] && pedal.id in TRIM.pedal ? TRIM.pedal[pedal.id] : src?.trim ?? 0;
-  const i = gain(c), dry = gain(c, 0), wet = gain(c, 0), o = gain(c), trim = gain(c, db(fix));
-  line(i, dry, o); line(i, core.in); line(core.out, trim, wet, o);
+  // echoes and reverbs ring out when switched off: what closes is their input, not their output
+  const tails = pedalDef(pedal.id).kind === 'Ambiência', i = gain(c), dry = gain(c, 0), send = gain(c, tails ? 0 : 1), wet = gain(c, tails ? 1 : 0), o = gain(c), trim = gain(c, db(fix));
+  line(i, dry, o); line(i, send, core.in); line(core.out, trim, wet, o);
   return {
     input: i, output: o, ready: core.ready,
     set(p, on = true) {
-      core.set(p); glide(wet.gain, on ? 1 : 0); glide(dry.gain, on ? 0 : 1);
+      core.set(p); glide((tails ? send : wet).gain, on ? 1 : 0); glide(dry.gain, on ? 0 : 1);
       // once the bypass fade is over, a capture can stop computing
       core.active?.cancelScheduledValues(0); core.active?.setValueAtTime(on ? 1 : 0, on ? 0 : c.currentTime + 0.15);
     },
-    dispose() { core.stop?.(); [i, dry, wet, o, trim].forEach((n) => n.disconnect()); },
+    dispose() { core.stop?.(); [i, dry, send, wet, o, trim].forEach((n) => n.disconnect()); },
   };
 }
 
@@ -262,12 +318,20 @@ export async function makeAmp(engine: Nam, amp: Amp): Promise<Unit> {
   };
 }
 
+/** What moving the mic does, as filters: towards the edge it loses attack, towards the centre it gains, and from afar it loses the weight of being close. */
+export const micEq = (p: Knobs): [BiquadFilterType, number, number, number][] => {
+  const edge = Math.max(0, p.mic - 4) / 6, centre = Math.max(0, 4 - p.mic) / 4, far = p.dist / 10;
+  return [['lowshelf', 170, edge * 1.5 - far * 5, 0.7], ['peaking', 3200, centre * 3.5 - edge * 4, 0.8], ['highshelf', 3800, centre * 2.5 - edge * 8 - far * 2.5, 0.7]];
+};
+
 export const cabBuffer = async (c: BaseAudioContext, cab: Cab, slot: string): Promise<AudioBuffer | null> =>
   cab.id === 'custom' ? custom.ir[slot] ?? null : fetchIr(c, asset(`ir/${cabDef(cab.id).irs.find((x) => x.id === cab.ir)!.file}.wav`));
 
 export async function makeCab(c: BaseAudioContext, cab: Cab, slot: string): Promise<Unit> {
-  const ir = new IrNode(c), hp = bq(c, 'highpass', 60), lp = bq(c, 'lowpass', 9000), o = gain(c);
+  const ir = new IrNode(c), hp = bq(c, 'highpass', 60), lp = bq(c, 'lowpass', 9000), o = gain(c), mic = micEq({ mic: 4, dist: 0 }).map(([type, f, g, q]) => bq(c, type, f, g, q));
+  // from afar the room answers: the floor first, then the walls
+  const room = [[0.0031, 0.5], [0.0087, 0.33], [0.0142, 0.26], [0.0229, 0.17]].map(([t, g]) => ({ z: new DelayNode(c, { maxDelayTime: 0.05, delayTime: t }), g: gain(c, 0), top: g })), dull = bq(c, 'lowpass', 3500);
   ir.load(await cabBuffer(c, cab, slot), { mix: 1 });
-  ir.output.connect(hp); line(hp, lp, o);
-  return { input: ir.input, output: o, set(p) { glide(hp.frequency, lowCut(p.low)); glide(lp.frequency, highCut(p.high)); glide(o.gain, level(p.level)); }, dispose() { ir.load(null); o.disconnect(); ir.output.disconnect(); } };
+  ir.output.connect(hp); line(hp, lp, ...mic, o); line(mic[2], dull); room.forEach((r) => line(dull, r.z, r.g, o));
+  return { input: ir.input, output: o, set(p) { micEq(p).forEach(([, , g], i) => glide(mic[i].gain, g)); room.forEach((r) => glide(r.g.gain, r.top * Math.pow(p.dist / 10, 1.3))); glide(hp.frequency, lowCut(p.low)); glide(lp.frequency, highCut(p.high)); glide(o.gain, level(p.level)); }, dispose() { ir.load(null); o.disconnect(); ir.output.disconnect(); } };
 }
