@@ -13,6 +13,8 @@ Testado no Chromium (Chrome e Edge usam o mesmo motor). Firefox e Safari ainda n
 
 "Baixar áudio" gera um WAV de 24 bits, estéreo, do riff ou arquivo atual já com o som do rig. Com a guitarra plugada, aparece o botão "Gravar". O volume do app não afeta o arquivo, que sai com pico em −1 dBFS.
 
+Escolher um amp já traz o gabinete dele, e depois dá para pôr qualquer outro: clique no módulo CAB da cadeia ou em "Gabinete" ao lado de "Amp".
+
 "EQ global" e o tempo (botão "Tap", tecla T ou valor digitado) ficam no topo, valem para todos os patches e são guardados no navegador. O EQ age depois de todo o rig e entra no áudio baixado. Os delays seguem o tempo em semínimas; a figura de cada pedal, ou "Livre", fica salva no patch.
 
 "Cenas" guardam até quatro regulagens do mesmo patch: pedais ligados, knobs e volume. Troque nos botões acima da cadeia ou com as teclas 1 a 4. A cadeia não é recarregada, e ecos e reverbs soam até o fim.

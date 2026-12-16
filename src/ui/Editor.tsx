@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AMP_PARAMS, CAB_PARAMS, ampDef, cabDef, pedalDef, photo, photoUrl, type Param } from '../catalog';
 import { AMP_MODELS, CAB_MODELS, GATE_LOOK, PEDAL_MODELS, ampLook, cabLook, matches, mineModels, pedalLook, type Look, type Model } from '../looks';
-import { find, isSlot, pairOf, type AmpSlot, type CabSlot, type Knobs, type Rig, type Zone } from '../state';
+import { cabsOf, feeder, find, isSlot, pairOf, type AmpSlot, type CabSlot, type Knobs, type Rig, type Slot, type Zone } from '../state';
 import { useMine } from '../library';
 import { Face, artOf } from './Face';
 import { Icon } from './Icon';
@@ -26,6 +26,8 @@ export interface Actions {
   swap(uid: string, id: string): void;
   voice(uid: string, voice: string): void;
   model(slot: AmpSlot | CabSlot, id: string): void;
+  /** Give an amp without a cab its own. */
+  cab(slot: AmpSlot): void;
   move(id: string, zone: Zone, index: number): void;
   copy(id: string, zone: Zone, index: number): void;
   remove(uid: string): void;
@@ -34,7 +36,7 @@ export interface Actions {
 /** What the "Sobre" window needs to tell where a model comes from. */
 interface Origin { brand: string; name: string; photo: string; source: string; neural: boolean; noun: string }
 
-export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr }: { engine: Engine; tempo: Tempo; setDiv: (uid: string, div: string) => void; rig: Rig; sel: string; act: Actions; openMine: (id: string) => void; openIr: (s: CabSlot) => void }) {
+export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr, go }: { go: (sel: string) => void; engine: Engine; tempo: Tempo; setDiv: (uid: string, div: string) => void; rig: Rig; sel: string; act: Actions; openMine: (id: string) => void; openIr: (s: CabSlot) => void }) {
   const about = useRef<HTMLDialogElement>(null), mine = useMine();
   /** What to say about an imported capture, and how its row in the list is called. */
   const own = (x: { voice: string; file?: string }, text: string) => {
@@ -92,6 +94,11 @@ export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr 
         {params.map(({ p, v, set }, i) => <Knob key={`${sel}.${p.id}`} param={names?.[i] ? { ...p, label: names[i] } : p} value={v} set={set} />)}
       </Face>
       <div className="info">
+        {isSlot(sel) && <Pair rig={rig} sel={sel} go={go} add={act.cab} />}
+        {models.length > 0 && <label className="swap">Modelo <select id="model-swap" value={current} onChange={(e) => pick(e.target.value)}>
+          {!models.some((m) => m.id === current) && <option value={current}>{look.name}</option>}
+          {[...new Set(models.map((m) => m.group))].map((g) => <optgroup key={g} label={g}>{models.filter((m) => m.group === g).map((m) => <option key={m.id} value={m.id}>{m.id === 'custom' ? 'Abrir IR…' : m.look.name}</option>)}</optgroup>)}
+        </select></label>}
         <div className="title">
           <h2>{look.name}<small>{look.what}</small></h2>
           {origin && <button onClick={() => about.current!.showModal()}><Icon name="info" />Sobre {origin.noun}</button>}
@@ -118,6 +125,18 @@ export function Editor({ engine, rig, sel, act, tempo, setDiv, openMine, openIr 
         </>}
       </dialog>
     </section>
+  );
+}
+
+/** The amp and its cab are two modules; this goes from one to the other wherever they are in the chain. */
+function Pair({ rig, sel, go, add }: { rig: Rig; sel: Slot; go: (sel: string) => void; add: (amp: AmpSlot) => void }) {
+  const amp = sel === 'ampA' || sel === 'ampB' ? sel : feeder(rig, sel), cabs = cabsOf(rig, amp), has = find(rig, amp);
+  return (
+    <div className="pair" role="group" aria-label="Amp e gabinete">
+      {has && <button aria-pressed={sel === amp} onClick={() => go(amp)}>Amp</button>}
+      {(has ? cabs : [sel as CabSlot]).map((c) => <button key={c} aria-pressed={sel === c} onClick={() => go(c)}>Gabinete{cabs.length > 1 ? ` ${c[3]}` : ''}</button>)}
+      {has && !cabs.length && <button onClick={() => add(amp)}><Icon name="plus" />Gabinete</button>}
+    </div>
   );
 }
 

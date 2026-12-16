@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { KINDS, RIFFS } from './catalog';
 import { forget, keep, mineOf, parse, unpack, useMine, type Mine } from './library';
 import { MINE, PEDAL_MODELS, matches, mineModels } from './looks';
-import { MAX_PEDALS, PRESETS, SLOTS, ZONES, decodeRig, encodeRig, find, idOf, isSlot, itemsOf, loadSaved, mkAmp, mkCab, mkPedal, pedalsOf, relay, storeSaved, withAmp, type Amp, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from './state';
+import { addCab, MAX_PEDALS, PRESETS, SLOTS, ZONES, decodeRig, encodeRig, find, idOf, isSlot, itemsOf, loadSaved, mkAmp, mkCab, mkPedal, pedalsOf, relay, storeSaved, withAmp, type Amp, type CabSlot, type Item, type Pedal, type Rig, type Slot, type Zone } from './state';
 import { Engine, LEVEL, type Status } from './audio/engine';
 import { custom } from './audio/units';
 import { Chain, lookOf, type Drag } from './ui/Chain';
@@ -112,6 +112,7 @@ export default function App() {
       swap: (uid, id) => set((r) => each(r, uid, (p) => ({ ...pedalOf(id), uid, on: p.on }))),
       voice: (uid, voice) => set((r) => each(r, uid, (p) => ({ ...p, voice }))),
       model: (slot, id) => set((r) => (slot === 'ampA' || slot === 'ampB' ? withAmp(r, slot, ampOf(id)) : { ...r, [slot]: { ...mkCab(id), p: r[slot].p } })),
+      cab: (amp) => set((r) => addCab(r, amp)),
       toggle: (uid) => set((r) => each(r, uid, (p) => ({ ...p, on: !p.on }))),
       remove: (id) => set((r) => relay(r, (l) => ZONES.forEach((z) => { l[z] = l[z].filter((x) => idOf(x) !== id); }))),
       move: (id, zone, index) => set((r) => {
@@ -267,7 +268,7 @@ export default function App() {
       {panel === 'scenes' && (rig.scenes?.length ?? 0) > 1 && <SceneSheet rig={rig} change={set} close={() => setPanel(null)} />}
       {tuning && <Tuner engine={engine} live={live} plug={openInput} unplug={() => { engine.closeLive(); setLive(false); }} close={() => setTuning(false)} />}
       <main>
-        <Editor tempo={globals.tempo} setDiv={setDiv} engine={engine} rig={rig} sel={sel} act={act} openMine={openMine} openIr={openIr} />
+        <Editor tempo={globals.tempo} setDiv={setDiv} engine={engine} rig={rig} sel={sel} act={act} openMine={openMine} openIr={openIr} go={setSel} />
         <Chain rig={rig} sel={sel} setSel={setSel} act={act} live={live} playing={playing} engine={engine} drag={drag} grab={grab} openMine={openMine} openIr={openIr}
           add={(zone, index) => { setAdding({ zone, index }); setSearch(''); library.current!.showModal(); }}>
           <SceneBar rig={rig} change={set} open={panel === 'scenes'} setOpen={(o) => setPanel(o ? 'scenes' : null)} />

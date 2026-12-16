@@ -40,13 +40,22 @@ export const find = (r: Lines, id: string): { zone: Zone; index: number; item: I
 export const relay = (r: Rig, f: (l: Lines) => void): Rig => { const l: Lines = { pre: [...r.pre], a: [...r.a], b: [...r.b], post: [...r.post] }; f(l); return { ...r, ...l }; };
 
 /** The amp whose sound reaches a cab: the one of the same letter, or the other when only that one is in the chain. */
-const feeder = (r: Rig, cab: CabSlot): AmpSlot => {
+export const feeder = (r: Rig, cab: CabSlot): AmpSlot => {
   const [own, other]: AmpSlot[] = cab === 'cabA' ? ['ampA', 'ampB'] : ['ampB', 'ampA'];
   return find(r, cab) && !find(r, own) && find(r, other) ? other : own;
 };
 /** The cab that comes with the amp feeding this one; none for an imported capture. */
 export const pairOf = (r: Rig, cab: CabSlot): string | null => { const { id } = r[feeder(r, cab)]; return id === 'custom' ? null : ampDef(id).cab; };
 const CAB_SLOTS: CabSlot[] = ['cabA', 'cabB'];
+/** The cabs of the chain that play what this amp puts out. */
+export const cabsOf = (r: Rig, amp: AmpSlot): CabSlot[] => CAB_SLOTS.filter((s) => find(r, s) && feeder(r, s) === amp);
+/** Put a cab back at the end of the line of an amp that has none: the one made for it. */
+export const addCab = (r: Rig, amp: AmpSlot): Rig => {
+  const s = CAB_SLOTS.find((c) => !find(r, c)), at = find(r, amp);
+  if (!s || !at) return r;
+  const n = relay(r, (l) => { l[at.zone].push(s); }), id = pairOf(n, s);
+  return id && id !== n[s].id ? { ...n, [s]: { ...mkCab(id), p: n[s].p } } : n;
+};
 /** Put a model in the place of an amp. Its own cab comes along, keeping the knobs; another one can be picked afterwards. */
 export const withAmp = (r: Rig, slot: AmpSlot, amp: Amp): Rig => {
   const n: Rig = { ...r, [slot]: { ...amp, p: r[slot].p } };
